@@ -31,7 +31,7 @@ A standalone Windows installer and DXGI artwork-replacement mod for **GTA VI (Xb
 
 ### In-Game Screenshots (GTA VI · Xbox Series 1.0.2.1)
 
-| PlayStation Classic | Keyboard + Mouse |
+| PlayStation Classic | Keyboard + Mouse (Text) |
 | --- | --- |
 | ![PlayStation Classic In-Game](docs/ingame/ps-classic.jpg) | ![Keyboard + Mouse In-Game](docs/ingame/keyboard.jpg) |
 
@@ -43,9 +43,9 @@ A standalone Windows installer and DXGI artwork-replacement mod for **GTA VI (Xb
 | --- | --- |
 | ![PlayStation Outline In-Game](docs/ingame/ps-outline.jpg) | ![Xbox Color In-Game](docs/ingame/xbox-color.jpg) |
 
-| Xbox Color Ring | |
+| Xbox Color Ring | Keyboard + Mouse (Icons) |
 | --- | --- |
-| ![Xbox Color Ring In-Game](docs/ingame/xbox-ring.jpg) | |
+| ![Xbox Color Ring In-Game](docs/ingame/xbox-ring.jpg) | ![Keyboard + Mouse Icons In-Game](docs/ingame/keyboard-icons.jpg) |
 
 ---
 
