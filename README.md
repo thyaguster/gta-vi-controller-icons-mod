@@ -77,6 +77,38 @@ Each pack replaces **38 in-game GTA VI button & stick prompts** via a lightweigh
 
 ---
 
+## Install Without Using the `.exe`
+
+Prefer not to run the standalone `.exe`? Download **`GTA-VI-Controller-Icons-*-Source.zip`** from the [Latest Release](https://github.com/thyaguster/gta-vi-controller-icons-mod/releases/latest) and use either method below:
+
+### Option A — PowerShell Script (Interactive or CLI)
+1. Extract the Source ZIP and close the game.
+2. Run the interactive prompt:
+   ```powershell
+   powershell -NoProfile -ExecutionPolicy Bypass -File .\Configure-Button-Icons.ps1 -Interactive
+   ```
+   Or pass arguments directly (available packs: `xbox-white`, `xbox-outline`, `xbox-color`, `xbox-ring`, `ps-white`, `ps-outline`, `ps-color`, `ps-classic`, `switch-solid`, `switch-outline`, `keyboard-pc`):
+   ```powershell
+   powershell -NoProfile -ExecutionPolicy Bypass -File .\Configure-Button-Icons.ps1 `
+     -Action Apply -EngineExe "C:\path\to\larp.exe" -GameExe "C:\path\to\game_scarlett_master.exe" `
+     -Style PlayStation -ArtPack ps-classic
+   ```
+   Use `-Action Remove` to restore your original `dxgi.dll`.
+
+### Option B — 100% Manual Copy (No Scripts, No `.exe`)
+1. Close the game and open the folder containing `larp.exe` or `darner.exe`.
+2. If a `dxgi.dll` already exists there (for example **Menyoo**), rename it to `button-icons-chain.dll`.
+3. Copy `payload\button-icons-dxgi.dll` from the Source ZIP into that folder and rename it to `dxgi.dll`.
+4. Open `assets\art-packs.zip`, extract your chosen `.bin` pack (for example `ps-classic.bin`) into that folder, and rename it to `larp-button-icons.art`.
+5. Create a text file named `larp-button-icons.ini` in that folder containing:
+   ```ini
+   style=Pack
+   pack=ps-classic
+   ```
+6. Start the game normally. *(To uninstall manually: delete `dxgi.dll`, `larp-button-icons.ini`, and `larp-button-icons.art`, then rename `button-icons-chain.dll` back to `dxgi.dll`.)*
+
+---
+
 ## Run or Build From Source
 
 No Python, Rust, or .NET SDK is required to run the source installer on Windows:
