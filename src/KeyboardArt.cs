@@ -232,22 +232,22 @@ namespace GtaKeyboard {
             // distinct from the separate mouse_scroll_up/down motion artwork.
             switch(key){case "Up":return "keyboard_arrow_up";case "Down":return "keyboard_arrow_down";case "Left":return "keyboard_arrow_left";case "Right":return "keyboard_arrow_right";case "Esc":return "keyboard_escape";case "Mouse1":return "mouse_left";case "Mouse2":return "mouse_right";case "Mouse3":return "mouse_scroll";case "Mouse4":return "mouse_side_back";case "Mouse5":return "mouse_side_forward";case "MouseMove":return "mouse_move";default:return "keyboard_"+key.ToLowerInvariant();}
         }
-        static Color AccentForControl(int id){
-            switch(id){
-                case 30:return Color.FromArgb(255,64,228,196);  // A: Vice Mint
-                case 31:return Color.FromArgb(255,244,102,128); // B: Vice Coral
-                case 32:return Color.FromArgb(255,236,114,208); // X: Vice Pink
-                case 33:return Color.FromArgb(255,248,196,84);  // Y: Vice Gold
+        // Uniform keycap colors: every key gets the same color, independent of
+        // which controller slot it is bound to.
+        static Color ThemeCap(string theme){
+            switch(theme){
+                case "pink":return Color.FromArgb(255,236,114,208);  // Vice Pink
+                case "coral":return Color.FromArgb(255,244,102,128); // Vice Coral
                 default:return Color.Empty;
             }
         }
-        static Bitmap RecolorSprite(Bitmap src,Color capColor,Color symColor,bool isMouse){
+        static Bitmap RecolorSprite(Bitmap src,Color capColor,Color symColor,bool isMouse,Color mouseHighlight){
             int w=src.Width,h=src.Height;
             var outBmp=new Bitmap(w,h,PixelFormat.Format32bppArgb);
             if(isMouse){
                 for(int y=0;y<h;y++)for(int x=0;x<w;x++){
                     var c=src.GetPixel(x,y);if(c.A<16)continue;
-                    if(c.R>170&&c.G<110&&c.B<110)outBmp.SetPixel(x,y,c);
+                    if(c.R>170&&c.G<110&&c.B<110)outBmp.SetPixel(x,y,mouseHighlight.IsEmpty?c:Color.FromArgb(c.A,mouseHighlight.R,mouseHighlight.G,mouseHighlight.B));
                     else outBmp.SetPixel(x,y,Color.FromArgb(c.A,capColor.R,capColor.G,capColor.B));
                 }
                 return outBmp;
@@ -301,10 +301,10 @@ namespace GtaKeyboard {
                 float mousePad=size*10.5f/64f;
                 float multiPad=size*10.5f/64f;
                 float multiSize=size-multiPad*2f;
-                Color accent=AccentForControl(controlId);
-                Color darkCap=Color.FromArgb(255,44,42,56);
-                Color brightWhite=Color.FromArgb(255,248,248,252);
+                Color themeCap=ThemeCap(theme);
                 Color darkSym=Color.FromArgb(255,24,22,32);
+                // Red mouse highlight disappears on coral; use the dark symbol color there.
+                Color mouseHighlight=theme=="coral"?darkSym:Color.Empty;
                 for(int i=0;i<count;i++){
                     string key=keys[i];
                     bool isMouse=key.StartsWith("Mouse",StringComparison.Ordinal)||key=="WheelUp"||key=="WheelDown";
@@ -327,18 +327,16 @@ namespace GtaKeyboard {
                     if(e!=null)using(var stream=e.Open())using(var raw=new Bitmap(stream)){
                         Bitmap b=raw;
                         bool ownsB=false;
-                        if(theme=="dark"){
-                            b=RecolorSprite(raw,darkCap,accent.IsEmpty?brightWhite:accent,isMouse);ownsB=true;
-                        }else if(theme=="vice"&&!isMouse&&!accent.IsEmpty){
-                            b=RecolorSprite(raw,accent,darkSym,false);ownsB=true;
+                        if(!themeCap.IsEmpty){
+                            b=RecolorSprite(raw,themeCap,darkSym,isMouse,mouseHighlight);ownsB=true;
                         }
                         try{
                             int l=b.Width,t=b.Height,r=0,bottom=0;for(int y=0;y<b.Height;y++)for(int x=0;x<b.Width;x++)if(b.GetPixel(x,y).A>15){l=Math.Min(l,x);r=Math.Max(r,x+1);t=Math.Min(t,y);bottom=Math.Max(bottom,y+1);}
                             if(r>l&&bottom>t){float scale=Math.Min(box.Width/(r-l),box.Height/(bottom-t));var dst=new RectangleF(box.X+(box.Width-(r-l)*scale)/2f,box.Y+(box.Height-(bottom-t)*scale)/2f,(r-l)*scale,(bottom-t)*scale);g.DrawImage(b,dst,new Rectangle(l,t,r-l,bottom-t),GraphicsUnit.Pixel);}
                         }finally{if(ownsB)b.Dispose();}
                     }else using(var font=new Font("Segoe UI",Math.Max(8,size/8),FontStyle.Bold))using(var sf=new StringFormat{Alignment=StringAlignment.Center,LineAlignment=StringAlignment.Center}){
-                        using(var capBrush=new SolidBrush(theme=="dark"?darkCap:(theme=="vice"&&!accent.IsEmpty?accent:Color.White)))
-                        using(var txtBrush=new SolidBrush(theme=="dark"?(accent.IsEmpty?brightWhite:accent):Color.Black)){
+                        using(var capBrush=new SolidBrush(themeCap.IsEmpty?Color.White:themeCap))
+                        using(var txtBrush=new SolidBrush(themeCap.IsEmpty?Color.Black:darkSym)){
                             g.FillRectangle(capBrush,box);g.DrawString(key,font,txtBrush,box,sf);
                         }
                     }
@@ -349,7 +347,7 @@ namespace GtaKeyboard {
         public static Art Generate(Profile profile,string sourceZip,bool symbolIcons){return Generate(profile,sourceZip,symbolIcons?"icons":"text");}
         public static Art Generate(Profile profile,string sourceZip,string theme){
             string mode=String.IsNullOrEmpty(theme)?"text":theme.ToLowerInvariant();
-            bool symbolIcons=mode=="icons"||mode=="vice"||mode=="dark";
+            bool symbolIcons=mode=="icons"||mode=="pink"||mode=="coral";
             var previews=new Dictionary<int,Bitmap>();byte[] bytes;
             try{
                 using(var zip=ZipFile.OpenRead(sourceZip))using(var stream=new MemoryStream())using(var w=new BinaryWriter(stream)){

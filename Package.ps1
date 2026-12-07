@@ -1,7 +1,7 @@
 param([Parameter(Mandatory=$true)][string]$BuildDir,[Parameter(Mandatory=$true)][string]$OutDir)
 $ErrorActionPreference='Stop'
 Add-Type -AssemblyName System.IO.Compression.FileSystem
-$OutDir=[IO.Path]::GetFullPath($OutDir);$name='GTA-VI-Controller-Icons-v0.8.7'
+$OutDir=[IO.Path]::GetFullPath($OutDir);$name='GTA-VI-Controller-Icons-v0.8.8'
 $portable=Join-Path $OutDir ($name+'-Windows-x64');$source=Join-Path $OutDir ($name+'-Source')
 if((Test-Path -LiteralPath $portable) -or (Test-Path -LiteralPath $source)){throw 'Choose a fresh package output folder.'}
 New-Item -ItemType Directory -Force -Path $portable,$source | Out-Null
@@ -18,7 +18,7 @@ foreach($name2 in $files){
     $hashes[$name2]=(Get-FileHash -LiteralPath (Join-Path $source $name2)).Hash
 }
 $exe=Join-Path $BuildDir 'GTA_VI_Button_Icons_Installer.exe';Copy-Item -LiteralPath $exe -Destination $portable
-$info=@{product='GTA VI Controller Icons Mod';version='0.8.7';platform='Windows x64';installerSha256=(Get-FileHash -LiteralPath $exe).Hash;nativeDllSha256=(Get-FileHash -LiteralPath (Join-Path $PSScriptRoot 'payload\button-icons-dxgi.dll')).Hash;sourceFiles=$hashes;upstreamSource='https://github.com/gamingwithhomie/larp';upstreamRevision='459db1396fe1703265add4bccf81753bbd016c0c';requiresNativeLarpPrompts=$false;actualArtworkReplacement=$true;engineIncluded=$false;gameAssetsIncluded=$false;darnerSupported=$true;nativeUnitTests=86;installerFixtureChecks=23;syntheticStyleSmokeTests=15;keyboardBindingChecks=8;pcInputInGameTested=$false;bindingsGenerationTested=$true;livePromptRenderingTested=$false;rendererPreviouslyVerifiedInGame=$true;liveVerification='Shared renderer verified with Larp; Darner engine detection, bindings.ini parsing, editor and launch plan verified automatically'}
+$info=@{product='GTA VI Controller Icons Mod';version='0.8.8';platform='Windows x64';installerSha256=(Get-FileHash -LiteralPath $exe).Hash;nativeDllSha256=(Get-FileHash -LiteralPath (Join-Path $PSScriptRoot 'payload\button-icons-dxgi.dll')).Hash;sourceFiles=$hashes;upstreamSource='https://github.com/gamingwithhomie/larp';upstreamRevision='459db1396fe1703265add4bccf81753bbd016c0c';requiresNativeLarpPrompts=$false;actualArtworkReplacement=$true;engineIncluded=$false;gameAssetsIncluded=$false;darnerSupported=$true;nativeUnitTests=86;installerFixtureChecks=23;syntheticStyleSmokeTests=15;keyboardBindingChecks=8;pcInputInGameTested=$false;bindingsGenerationTested=$true;livePromptRenderingTested=$false;rendererPreviouslyVerifiedInGame=$true;liveVerification='Shared renderer verified with Larp; Darner engine detection, bindings.ini parsing, editor and launch plan verified automatically'}
 foreach($folder in @($portable,$source)){$info | ConvertTo-Json -Depth 7 | Set-Content -LiteralPath (Join-Path $folder 'BUILD-INFO.json') -Encoding UTF8}
 $portableZip=Join-Path $OutDir ($name+'-Windows-x64.zip');$sourceZip=Join-Path $OutDir ($name+'-Source.zip')
 [IO.Compression.ZipFile]::CreateFromDirectory($portable,$portableZip,[IO.Compression.CompressionLevel]::Optimal,$true)

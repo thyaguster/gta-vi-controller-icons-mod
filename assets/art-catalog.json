@@ -91,18 +91,18 @@
         "sha256":  "375eb0281140408544303e1521cb1ff7a456ce7b8b976fbbc0d884f688f8d6c4"
     },
     {
-        "label":  "Vice",
+        "label":  "Pink",
         "family":  "Keyboard",
-        "id":  "keyboard-vice",
+        "id":  "keyboard-pink",
         "iconCount":  38,
-        "sha256":  "f4eb568b5a98db74723020107efe23214783b6f5e5ce12e473d50a0a6ed7dad3"
+        "sha256":  "5971b71100dbb4523f3ca1190129fd30693a3ceb2bac00747277c4e8345d57ed"
     },
     {
-        "label":  "Dark",
+        "label":  "Coral",
         "family":  "Keyboard",
-        "id":  "keyboard-dark",
+        "id":  "keyboard-coral",
         "iconCount":  38,
-        "sha256":  "9b5043f5d11a939ca8fb848a6d817d97b02b196994fd152031e60552f9af61b6"
+        "sha256":  "e452fc105a949947f59114dff3cb80b4bd42defad0ac4eeb8beef032e0f7f2d6"
     },
     {
         "id":  "keyboard-white",

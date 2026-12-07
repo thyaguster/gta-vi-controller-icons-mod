@@ -1,4 +1,4 @@
-param([string]$WorkRoot=(Join-Path $PSScriptRoot 'installer-tests'))
+﻿param([string]$WorkRoot=(Join-Path $PSScriptRoot 'installer-tests'))
 $ErrorActionPreference='Stop'
 $root=Join-Path ([IO.Path]::GetFullPath($WorkRoot)) ([guid]::NewGuid().ToString('N'))
 $source=Join-Path $root 'installer';$runtime=Join-Path $root "runtime space & apostrophe's";$bin=Join-Path $runtime 'bin';$gameDir=Join-Path $root 'game files'
@@ -156,12 +156,12 @@ if($LASTEXITCODE -ne 0 -or $dPlan.arguments[0] -ne 'play' -or $dPlan.environment
 $checks.Add('Darner engine detected with shared launcher-data runtime, game auto-resolution and play launch plan')
 $dBindings=Join-Path $victoryData 'bindings.ini'
 [IO.File]::WriteAllText($dBindings,"Sensitivity = 0.135`nMoveUp = W`nMoveDown = S`nMoveLeft = A`nMoveRight = D`nRT = Mouse1`nLT = Mouse2`nA = Shift, Enter`nB = R, Backspace`nX = Space`nY = F`nLB = Tab`nRB = Q`nLS = Ctrl`nRS = Mouse3`nMenu = Esc`nView = V`nDpadUp = Up`nDpadDown = Down`nDpadLeft = Left`nDpadRight = Right`n")
-Invoke-Darner Apply Keyboard 0 keyboard-dark | Out-Null
+Invoke-Darner Apply Keyboard 0 keyboard-coral | Out-Null
 $dCfg=Get-Content (Join-Path $dBase 'settings.json') -Raw | ConvertFrom-Json
-if($dCfg.artPack -ne 'keyboard-dark'){throw 'Darner did not persist keyboard-dark artPack.'}
-Invoke-Darner SaveBindings Keyboard 0 keyboard-vice $dBindings (Get-FileHash -LiteralPath $dBindings).Hash | Out-Null
+if($dCfg.artPack -ne 'keyboard-coral'){throw 'Darner did not persist keyboard-coral artPack.'}
+Invoke-Darner SaveBindings Keyboard 0 keyboard-pink $dBindings (Get-FileHash -LiteralPath $dBindings).Hash | Out-Null
 $dCfg=Get-Content (Join-Path $dBase 'settings.json') -Raw | ConvertFrom-Json
-if($dCfg.artPack -ne 'keyboard-vice'){throw 'SaveBindings did not preserve selected keyboard-vice artPack.'}
+if($dCfg.artPack -ne 'keyboard-pink'){throw 'SaveBindings did not preserve selected keyboard-pink artPack.'}
 $dPlan=& powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $dBase 'Run-Larp-With-Icons.ps1') -CheckOnly | ConvertFrom-Json
 if($LASTEXITCODE -ne 0 -or $dCfg.engineKind -ne 'darner' -or $dCfg.inputSchema -ne 'darner-bindings' -or $dPlan.environment.DARNER_MNK -ne '1' -or $dPlan.environment.DARNER_MNK_BINDINGS -ne $dBindings -or ($dPlan.arguments -notcontains 'DARNER_MNK=1') -or ($dPlan.arguments -notcontains ('DARNER_MNK_BINDINGS='+$dBindings))){throw 'Darner M&K launch plan did not pass --set DARNER_MNK=1 and DARNER_MNK_BINDINGS.'}
 $dHash=(Get-FileHash -LiteralPath $dBindings).Hash

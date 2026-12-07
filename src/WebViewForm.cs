@@ -273,13 +273,13 @@ namespace LarpButtonIcons {
                         bool kbEnhanced = keyboardDetails != null && Bool(keyboardDetails, "enhanced");
                         string kbAll = kbEnhanced ? Str(keyboardDetails, "all") : "";
                         string kbAllIcons = kbEnhanced ? Str(keyboardDetails, "allIcons") : "";
-                        string kbAllVice = kbEnhanced ? Str(keyboardDetails, "allVice") : "";
-                        string kbAllDark = kbEnhanced ? Str(keyboardDetails, "allDark") : "";
+                        string kbAllPink = kbEnhanced ? Str(keyboardDetails, "allPink") : "";
+                        string kbAllCoral = kbEnhanced ? Str(keyboardDetails, "allCoral") : "";
                         foreach (var c in Artwork.Choices) {
                             string img = (c.id == "keyboard-pc" && !string.IsNullOrEmpty(kbAll)) ? kbAll
                                 : (c.id == "keyboard-icons" && !string.IsNullOrEmpty(kbAllIcons)) ? kbAllIcons
-                                : (c.id == "keyboard-vice" && !string.IsNullOrEmpty(kbAllVice)) ? kbAllVice
-                                : (c.id == "keyboard-dark" && !string.IsNullOrEmpty(kbAllDark)) ? kbAllDark
+                                : (c.id == "keyboard-pink" && !string.IsNullOrEmpty(kbAllPink)) ? kbAllPink
+                                : (c.id == "keyboard-coral" && !string.IsNullOrEmpty(kbAllCoral)) ? kbAllCoral
                                 : LoadStaticGallery(c.id);
                             list.Add(new { c.id, c.family, c.label, c.iconCount, all = img });
                         }

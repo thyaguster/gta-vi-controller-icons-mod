@@ -876,7 +876,7 @@
       if (kp[stripName]) return 'data:image/png;base64,' + kp[stripName];
     }
     if (kp && kp.enhanced) {
-      const suffix = packId === 'keyboard-icons' ? 'Icons' : packId === 'keyboard-vice' ? 'Vice' : packId === 'keyboard-dark' ? 'Dark' : '';
+      const suffix = packId === 'keyboard-icons' ? 'Icons' : packId === 'keyboard-pink' ? 'Pink' : packId === 'keyboard-coral' ? 'Coral' : '';
       if (suffix && kp[stripName + suffix]) return 'data:image/png;base64,' + kp[stripName + suffix];
     }
     const key = packId + '-' + stripName;
