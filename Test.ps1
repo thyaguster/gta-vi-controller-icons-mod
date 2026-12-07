@@ -170,6 +170,24 @@ Invoke-Darner SaveBindings Keyboard 1 '' $dDraft ((Get-FileHash -LiteralPath $dB
 Invoke-Darner Remove | Out-Null
 if(-not(Test-Path -LiteralPath $dBindings) -or (Test-Path -LiteralPath (Join-Path $darnerVerDir 'dxgi.dll'))){throw 'Darner restore should remove DXGI proxy while keeping edited bindings.ini.'}
 $checks.Add('Darner M&K icons, --set play launch, bindings editor save, Larp-only rejection and restore verified')
+# Verify Darner darner-settings.txt mode activation (DARNER_MNK=1, DARNER_BINDINGS_ONLY=1, DARNER_PROMPTS=xbox, CONTROLS=Auto) and separate RestoreInput.
+$dsFile=Join-Path $victoryData 'darner-settings.txt'
+$dsBefore=[IO.File]::ReadAllText($dsFile)
+$bBefore=[IO.File]::ReadAllText($dBindings)
+[IO.File]::WriteAllText($dsFile,"DARNER_MENU_RES=1440`r`nDARNER_CONTROLS=gamepad`r`nDARNER_MNK=`r`n")
+$dWarn=Invoke-Darner Inspect
+if(-not $dWarn.inputModeWarning.Contains('pads only')){throw 'Missing warning when Darner CONTROLS=gamepad.'}
+Invoke-Darner Apply Keyboard 0 keyboard-pc | Out-Null
+$dsAfter=[IO.File]::ReadAllText($dsFile)
+if(-not($dsAfter -match 'DARNER_MNK=1') -or -not($dsAfter -match 'DARNER_BINDINGS_ONLY=1') -or -not($dsAfter -match 'DARNER_PROMPTS=xbox') -or -not($dsAfter -match '(?m)^DARNER_CONTROLS=\s*$')){throw "Darner Keyboard install did not enable expected darner-settings.txt mode: $dsAfter"}
+$dPlan2=& powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $dBase 'Run-Larp-With-Icons.ps1') -CheckOnly | ConvertFrom-Json
+if($dPlan2.arguments -notcontains 'DARNER_BINDINGS_ONLY=1'){throw 'Darner launch plan missing --set DARNER_BINDINGS_ONLY=1.'}
+$checks.Add('Darner pads-only warning, darner-settings.txt mode activation (DARNER_MNK/DARNER_BINDINGS_ONLY/DARNER_PROMPTS/Auto) verified')
+Invoke-Darner RestoreInput | Out-Null
+if(-not([IO.File]::ReadAllText($dsFile).Contains('DARNER_MENU_RES=1440')) -or -not(Test-Path -LiteralPath (Join-Path $darnerVerDir 'dxgi.dll'))){throw 'RestoreInput should restore input settings while leaving installed icon artwork intact.'}
+Invoke-Darner Remove | Out-Null
+if(Test-Path -LiteralPath (Join-Path $darnerVerDir 'dxgi.dll')){throw 'Restore Icons did not remove DXGI proxy.'}
+$checks.Add('Restore Input Settings restores original bindings/darner-settings separately from icon artwork')
 $darnerDir=Join-Path $root 'darner-engine';$darnerRuntime=Join-Path $root 'darner-runtime'
 New-Item -ItemType Directory -Force -Path $darnerDir,(Join-Path $darnerRuntime 'saves'),(Join-Path $darnerRuntime 'cache\darner') | Out-Null
 $darnerExe=Join-Path $darnerDir 'darner.exe'

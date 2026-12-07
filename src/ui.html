@@ -218,6 +218,23 @@
   }
   .detected-text.ok { color: var(--vice-mint-bright); }
   .detected-text.warn { color: var(--warn); }
+  .mode-banner {
+    display: none;
+    margin-top: 8px;
+    padding: 7px 11px;
+    border-radius: 8px;
+    font-size: 11.5px;
+    line-height: 1.4;
+    background: rgba(36, 180, 156, 0.1);
+    border: 1px solid rgba(76, 227, 198, 0.24);
+    color: var(--vice-mint-bright);
+  }
+  .mode-banner.show { display: block; }
+  .mode-banner.warn {
+    background: rgba(244, 190, 116, 0.12);
+    border-color: rgba(244, 190, 116, 0.35);
+    color: var(--warn);
+  }
 
   /* 4-Card Grid */
   .cards {
@@ -582,6 +599,7 @@
       </select>
       <div class="detected-text" id="detectedText">Choose your GTA VI folder or existing Larp / Darner installation.</div>
     </div>
+    <div class="mode-banner" id="modeBanner"></div>
   </div>
 
   <div class="cards" id="cardsGrid"></div>
@@ -595,7 +613,8 @@
   <div class="actions">
     <div class="actions-left">
       <button id="btnCheck">Check Installation</button>
-      <button class="btn-danger" id="btnRestore" disabled>Restore Original</button>
+      <button class="btn-danger" id="btnRestore" disabled>Restore Icons</button>
+      <button id="btnRestoreInput" disabled>Restore Input Settings</button>
       <button class="btn-mint" id="btnLaunch" disabled>Launch Game</button>
       <button class="btn-pink" id="btnEditBindings" disabled>Edit Bindings…</button>
     </div>
@@ -622,7 +641,7 @@
   </div>
 </div>
 
-<!-- Restore Confirm Modal -->
+<!-- Restore Icons Confirm Modal -->
 <div class="modal-backdrop" id="confirmModal">
   <div class="modal modal-sm">
     <div class="modal-head">
@@ -630,12 +649,30 @@
       <button class="btn-sm" data-close="confirmModal">Cancel</button>
     </div>
     <div class="modal-body">
-      Restore the original game icons and your original DXGI / Menyoo DLL?<br><br>
-      <span style="color: var(--muted);">Your edited keyboard/mouse bindings and game saves are kept.</span>
+      Remove the icon artwork mod and restore your original DXGI / Menyoo DLL?<br><br>
+      <span style="color: var(--muted);">This changes <strong>icon artwork only</strong>. Your edited bindings, Darner input settings, and game saves are kept.</span>
     </div>
     <div class="modal-foot">
       <button data-close="confirmModal">Cancel</button>
-      <button class="btn-danger" id="btnConfirmRestore">Restore Original</button>
+      <button class="btn-danger" id="btnConfirmRestore">Restore Icons</button>
+    </div>
+  </div>
+</div>
+
+<!-- Restore Input Settings Confirm Modal -->
+<div class="modal-backdrop" id="confirmInputModal">
+  <div class="modal modal-sm">
+    <div class="modal-head">
+      <div class="modal-title">Restore Original Input Settings</div>
+      <button class="btn-sm" data-close="confirmInputModal">Cancel</button>
+    </div>
+    <div class="modal-body">
+      Restore your backed-up original <code>bindings.ini</code> / <code>darner-settings.txt</code>?<br><br>
+      <span style="color: var(--muted);">This changes <strong>input settings only</strong>. Installed icon artwork and DXGI / Menyoo files are left untouched.</span>
+    </div>
+    <div class="modal-foot">
+      <button data-close="confirmInputModal">Cancel</button>
+      <button class="btn-danger" id="btnConfirmRestoreInput">Restore Input Settings</button>
     </div>
   </div>
 </div>
@@ -697,6 +734,9 @@
     installedStyle: '',
     installedArtPack: '',
     engineKind: '',
+    inputModeSummary: '',
+    inputModeWarning: '',
+    hasInputBackup: false,
     launcherExists: false,
     keyboardProfile: null,
     busy: false,
@@ -904,12 +944,24 @@
       det.className = 'detected-text';
     }
 
+    const modeBanner = document.getElementById('modeBanner');
+    if (state.inputModeWarning) {
+      modeBanner.textContent = state.inputModeWarning;
+      modeBanner.className = 'mode-banner show warn';
+    } else if (state.inputModeSummary) {
+      modeBanner.textContent = state.inputModeSummary;
+      modeBanner.className = 'mode-banner show';
+    } else {
+      modeBanner.className = 'mode-banner';
+    }
+
     if (typeof s.message === 'string' && s.message.length > 0) {
       setStatus(s.message, !!s.isError);
     }
 
     const schema = state.keyboardProfile ? state.keyboardProfile.inputSchema : '';
     document.getElementById('btnRestore').disabled = state.busy || !state.installed;
+    document.getElementById('btnRestoreInput').disabled = state.busy || !state.hasInputBackup;
     document.getElementById('btnLaunch').disabled = state.busy || !state.installed || !state.launcherExists;
     document.getElementById('btnEditBindings').disabled = state.busy || !state.supported || !(schema === 'native-bindings' || schema === 'darner-bindings');
     document.getElementById('btnCheck').disabled = state.busy || !state.selectedEngine;
@@ -1021,6 +1073,11 @@
   document.getElementById('btnConfirmRestore').onclick = () => {
     closeModal('confirmModal');
     callHost('remove').catch(showError);
+  };
+  document.getElementById('btnRestoreInput').onclick = () => openModal('confirmInputModal');
+  document.getElementById('btnConfirmRestoreInput').onclick = () => {
+    closeModal('confirmInputModal');
+    callHost('restoreInput').catch(showError);
   };
   document.getElementById('btnLaunch').onclick = () => callHost('launch').catch(showError);
   document.getElementById('btnEditBindings').onclick = () => callHost('openBindings').then(openEditorModal).catch(showError);

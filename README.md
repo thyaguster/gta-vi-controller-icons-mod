@@ -1,4 +1,4 @@
-﻿# GTA VI Controller Icons Mod
+# GTA VI Controller Icons Mod
 
 A standalone Windows installer and DXGI artwork-replacement mod for **GTA VI (Xbox Series 1.0.2.1)** on **Larp** and **Darner** — with **Xbox**, **PlayStation**, **Nintendo Switch**, and **Keyboard + Mouse** button icons.
 

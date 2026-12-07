@@ -26,8 +26,8 @@ namespace LarpButtonIcons {
 
         List<string> engines = new List<string>();
         string selectedEngine = "", folder = "", runtime = "", game = "", launcher = "", engineKind = "";
-        string installedStyle = "", installedArtPack = "";
-        bool busy, supported, installed;
+        string installedStyle = "", installedArtPack = "", inputModeSummary = "", inputModeWarning = "";
+        bool busy, supported, installed, hasInputBackup;
         Dictionary<string, object> keyboardDetails;
         string[] editorLines;
         string editorFile = "", editorSchema = "";
@@ -132,6 +132,9 @@ namespace LarpButtonIcons {
                 installedStyle,
                 installedArtPack,
                 engineKind,
+                inputModeSummary,
+                inputModeWarning,
+                hasInputBackup,
                 launcherExists = !string.IsNullOrEmpty(launcher) && File.Exists(launcher),
                 keyboardProfile = keyboardDetails,
                 message,
@@ -219,6 +222,11 @@ namespace LarpButtonIcons {
                     }
                     case "remove": {
                         RunBackend("Remove", "Xbox", "");
+                        Reply(id, true);
+                        break;
+                    }
+                    case "restoreInput": {
+                        RunBackend("RestoreInput", "Xbox", "");
                         Reply(id, true);
                         break;
                     }
@@ -347,7 +355,7 @@ namespace LarpButtonIcons {
                 string full = Path.GetFullPath(file);
                 if (File.Exists(full) && !candidates.Any(c => string.Equals(c, full, StringComparison.OrdinalIgnoreCase))) candidates.Add(full);
             };
-            foreach (string suffix in new[] { "", "bin", "menyoo\\bin", "Runtime\\menyoo\\bin", "Runtime\\bin", "CNF\\Runtime\\menyoo\\bin", "CNF\\Runtime\\bin" }) {
+            foreach (string suffix in new[] { "", "bin", "menyoo\\bin", "Runtime\\menyoo\\bin", "Runtime\\bin", "CNF\\Runtime\\menyoo\\bin", "CNF\\Runtime\\bin", "Current\\Larp", "Current\\Darner", "Larp", "Darner" }) {
                 string dir = Path.Combine(path, suffix);
                 if (!Directory.Exists(dir)) continue;
                 try {
@@ -393,6 +401,7 @@ namespace LarpButtonIcons {
             busy = true;
             string busyMsg = action == "Inspect" ? "Checking your existing game and icon installation…"
                 : action == "Remove" ? "Restoring original icons and DXGI / Menyoo…"
+                : action == "RestoreInput" ? "Restoring original keyboard/mouse input settings…"
                 : "Installing " + style + " icons…";
             Post(new { @event = "busy", data = new { busy = true, message = busyMsg } });
             try {
@@ -422,6 +431,9 @@ namespace LarpButtonIcons {
             installedStyle = Str(d, "installedStyle");
             installedArtPack = Str(d, "installedArtPack");
             engineKind = Str(d, "engineKind");
+            inputModeSummary = Str(d, "inputModeSummary");
+            inputModeWarning = Str(d, "inputModeWarning");
+            hasInputBackup = Bool(d, "hasInputBackup");
             launcher = Str(d, "launcher");
             object profile;
             if (d.TryGetValue("keyboardProfile", out profile) && profile is Dictionary<string, object>) {

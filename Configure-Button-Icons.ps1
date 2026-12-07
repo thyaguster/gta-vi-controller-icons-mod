@@ -1,5 +1,5 @@
-﻿param(
-    [ValidateSet('Inspect','Apply','Remove','SaveBindings')][string]$Action='Inspect',
+param(
+    [ValidateSet('Inspect','Apply','Remove','SaveBindings','RestoreInput')][string]$Action='Inspect',
     [string]$EngineExe='',[string]$RuntimeRoot='',[string]$GameExe='',
     [ValidateSet('Xbox','PlayStation','Switch','Keyboard')][string]$Style='Xbox',
     [ValidatePattern('^([a-z]+-[a-z]+)?$')][string]$ArtPack='',
@@ -13,8 +13,31 @@ $AppId='larp-button-icons-mod-v2'
 $KnownGameHash='E95020B2FA4A721DB3DF59FDECF75621730AC559D8835252F6C3B658D5A08993'
 function Hash([string]$Path){(Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash}
 function Bytes([string]$Text){,[Text.UTF8Encoding]::new($false).GetBytes($Text)}
+function Resolve-RealDirectory([string]$Dir){
+    $current=[IO.Path]::GetFullPath($Dir)
+    for($hop=0;$hop -lt 10;$hop++){
+        $changed=$false
+        $parts=$current.Split('\')
+        $prefix=$parts[0]+'\'
+        for($i=1;$i -lt $parts.Length;$i++){
+            if(-not $parts[$i]){continue}
+            $prefix=Join-Path $prefix $parts[$i]
+            $item=Get-Item -LiteralPath $prefix -Force -ErrorAction SilentlyContinue
+            if($item -and ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -and $item.Target){
+                $target=if($item.Target -is [Array]){$item.Target[0]}else{[string]$item.Target}
+                if($target.StartsWith('\??\')){$target=$target.Substring(4)}
+                if(-not [IO.Path]::IsPathRooted($target)){$target=[IO.Path]::GetFullPath((Join-Path (Split-Path -Parent $prefix) $target))}
+                $rest=if($i+1 -lt $parts.Length){($parts[($i+1)..($parts.Length-1)] -join '\')}else{''}
+                $current=if($rest){[IO.Path]::GetFullPath((Join-Path $target $rest))}else{[IO.Path]::GetFullPath($target)}
+                $changed=$true;break
+            }
+        }
+        if(-not $changed){break}
+    }
+    return $current
+}
 function Native-Engine([string]$Path){
-    if(-not(Test-Path -LiteralPath $Path -PathType Leaf)){throw 'Choose the larp engine executable, not its launcher.'}
+    if(-not(Test-Path -LiteralPath $Path -PathType Leaf)){throw 'Choose the Larp or Darner engine executable, not its launcher.'}
     $s=[IO.File]::OpenRead($Path)
     try{
         $b=[IO.BinaryReader]::new($s)
@@ -22,15 +45,15 @@ function Native-Engine([string]$Path){
         $s.Position=60;$pe=$b.ReadUInt32()
         if($pe -lt 64 -or $pe+256 -gt $s.Length){throw 'Invalid executable header.'}
         $s.Position=$pe
-        if($b.ReadUInt32() -ne 0x4550 -or $b.ReadUInt16() -ne 0x8664){throw 'A Windows x64 larp engine is required.'}
+        if($b.ReadUInt32() -ne 0x4550 -or $b.ReadUInt16() -ne 0x8664){throw 'A Windows x64 Larp or Darner engine is required.'}
         $s.Position=$pe+24
         if($b.ReadUInt16() -ne 0x20b){throw 'A native x64 engine is required.'}
         $s.Position=$pe+24+112+14*8
-        if($b.ReadUInt32() -ne 0){throw 'Choose larp.exe or larp-menyoo.exe, not a .NET launcher.'}
+        if($b.ReadUInt32() -ne 0){throw 'Choose larp.exe, larp-menyoo.exe or darner.exe, not a .NET launcher.'}
         $s.Position=0;$buffer=New-Object byte[] 131072;$tail='';$found=@{}
         while(($n=$s.Read($buffer,0,$buffer.Length)) -gt 0){
             $text=$tail+[Text.Encoding]::ASCII.GetString($buffer,0,$n)
-            foreach($key in @('LARP_CACHE_DIR','LARP_DATA_DIR','LARP_CONTROLS','LARP_CONTROLS_INI','LARP_MOUSE_CAMERA','LARP_MNK_BINDINGS','DARNER_CACHE_DIR','DARNER_DATA_DIR','DARNER_HOME','DARNER_MNK','DARNER_MNK_BINDINGS')){if($text.Contains($key)){$found[$key]=$true}}
+            foreach($key in @('LARP_CACHE_DIR','LARP_DATA_DIR','LARP_CONTROLS','LARP_CONTROLS_INI','LARP_MOUSE_CAMERA','LARP_MNK_BINDINGS','DARNER_CACHE_DIR','DARNER_DATA_DIR','DARNER_HOME','DARNER_MNK','DARNER_MNK_BINDINGS','DARNER_BINDINGS_ONLY')){if($text.Contains($key)){$found[$key]=$true}}
             $tail=$text.Substring([Math]::Max(0,$text.Length-64))
         }
         $isLarp=[bool]($found.LARP_CACHE_DIR -and $found.LARP_DATA_DIR)
@@ -39,14 +62,20 @@ function Native-Engine([string]$Path){
         return @{
             engineKind=if($isDarner){'darner'}else{'larp'}
             darnerBindings=[bool]($isDarner -and $found.DARNER_MNK_BINDINGS)
+            darnerBindingsOnly=[bool]($isDarner -and $found.DARNER_BINDINGS_ONLY)
             nativeBindings=[bool]((-not $isDarner) -and $found.LARP_MNK_BINDINGS)
             enhanced=[bool](($isDarner -and $found.DARNER_MNK_BINDINGS) -or ((-not $isDarner) -and ($found.LARP_MNK_BINDINGS -or ($found.LARP_CONTROLS -and $found.LARP_CONTROLS_INI -and $found.LARP_MOUSE_CAMERA))))
         }
     }finally{$s.Dispose()}
 }
 function Resolve-Selection{
-    $script:EngineFeatures=Native-Engine $EngineExe
-    $script:EngineExe=[IO.Path]::GetFullPath($EngineExe)
+    $fullEngine=[IO.Path]::GetFullPath($EngineExe)
+    if(-not(Test-Path -LiteralPath $fullEngine -PathType Leaf)){throw 'Choose the Larp or Darner engine executable, not its launcher.'}
+    $leafItem=Get-Item -LiteralPath $fullEngine -Force
+    if($leafItem.Attributes -band [IO.FileAttributes]::ReparsePoint){throw 'Linked engine executable is not supported; select the actual executable.'}
+    $realDir=Resolve-RealDirectory (Split-Path -Parent $fullEngine)
+    $script:EngineExe=Join-Path $realDir (Split-Path -Leaf $fullEngine)
+    $script:EngineFeatures=Native-Engine $script:EngineExe
     $darnerInstallRoot=''
     if($EngineFeatures.engineKind -eq 'darner'){
         $dir=Split-Path -Parent $EngineExe
@@ -85,7 +114,7 @@ function Resolve-Selection{
             if(-not $RuntimeRoot){$script:RuntimeRoot=Split-Path -Parent $EngineExe;if((Split-Path -Leaf $RuntimeRoot) -ieq 'bin'){$script:RuntimeRoot=Split-Path -Parent $RuntimeRoot}}
         }
     }
-    $script:RuntimeRoot=[IO.Path]::GetFullPath($RuntimeRoot)
+    $script:RuntimeRoot=Resolve-RealDirectory $RuntimeRoot
     if(-not(Test-Path -LiteralPath $RuntimeRoot -PathType Container)){throw 'Runtime folder does not exist.'}
     if(-not $GameExe -and $EngineFeatures.engineKind -eq 'darner'){
         $settingsCandidates=@((Join-Path $RuntimeRoot 'settings.json'))
@@ -118,7 +147,78 @@ function Resolve-Selection{
 }
 function Paths{
     $engine=Split-Path -Parent $EngineExe;$base=Join-Path $engine 'button-icons-mod'
-    @{Base=$base;Backups=(Join-Path $base 'backups');State=(Join-Path $base 'installed.json');Profile=(Join-Path $base 'settings.json');Runner=(Join-Path $base 'Run-Larp-With-Icons.ps1');Launcher=(Join-Path $engine 'Launch-Larp-Button-Icons.cmd');Dxgi=(Join-Path $engine 'dxgi.dll');Chain=(Join-Path $engine 'button-icons-chain.dll');Config=(Join-Path $engine 'larp-button-icons.ini');Art=(Join-Path $engine 'larp-button-icons.art')}
+    @{Base=$base;Backups=(Join-Path $base 'backups');InputBackups=(Join-Path $base 'backups\original-input');InputManifest=(Join-Path $base 'backups\original-input\manifest.json');State=(Join-Path $base 'installed.json');Profile=(Join-Path $base 'settings.json');Runner=(Join-Path $base 'Run-Larp-With-Icons.ps1');Launcher=(Join-Path $engine 'Launch-Larp-Button-Icons.cmd');Dxgi=(Join-Path $engine 'dxgi.dll');Chain=(Join-Path $engine 'button-icons-chain.dll');Config=(Join-Path $engine 'larp-button-icons.ini');Art=(Join-Path $engine 'larp-button-icons.art')}
+}
+function Read-DarnerSettings([string]$Runtime){
+    $file=Join-Path $Runtime 'darner-settings.txt'
+    $map=@{}
+    $exists=Test-Path -LiteralPath $file -PathType Leaf
+    if($exists){
+        foreach($line in Get-Content -LiteralPath $file){
+            if($line -match '^\s*(DARNER_[A-Z0-9_]+)\s*=(.*)$'){$map[$Matches[1]]=$Matches[2].Trim()}
+        }
+    }
+    $controls=if($map.ContainsKey('DARNER_CONTROLS') -and $map['DARNER_CONTROLS']){$map['DARNER_CONTROLS'].ToLowerInvariant()}else{'auto'}
+    $mnk=$map.ContainsKey('DARNER_MNK') -and $map['DARNER_MNK'] -eq '1'
+    $bindingsOnly=$map.ContainsKey('DARNER_BINDINGS_ONLY') -and $map['DARNER_BINDINGS_ONLY'] -eq '1'
+    $nativeMouse=-not($map.ContainsKey('DARNER_NATIVE_MOUSE') -and $map['DARNER_NATIVE_MOUSE'] -eq '0')
+    $prompts=if($map.ContainsKey('DARNER_PROMPTS')){$map['DARNER_PROMPTS']}else{''}
+    $warning=''
+    $summary=''
+    if($controls -in @('gamepad','dualsense')){
+        $warning="Darner CONTROLS is set to '$controls' (pads only — keyboard/mouse is ignored). Installing Keyboard + Mouse switches CONTROLS to Auto with DARNER_MNK=1 and DARNER_BINDINGS_ONLY=1 (keeping controller coexistence)."
+        $summary="Pads only (CONTROLS=$controls)"
+    }elseif(-not $mnk){
+        $warning='Darner Mouse & Keyboard (DARNER_MNK) is currently OFF in darner-settings.txt. Installing Keyboard + Mouse enables DARNER_MNK=1 and DARNER_BINDINGS_ONLY=1 (keeping controller support via Auto).'
+        $summary='Mouse & Keyboard OFF in darner-settings.txt'
+    }elseif($nativeMouse -and -not $bindingsOnly){
+        $warning='Darner native mouse is active without DARNER_BINDINGS_ONLY=1: custom buttons work, but triggers & movement still use Darner built-in keys. Installing or saving Keyboard + Mouse enables DARNER_BINDINGS_ONLY=1 so every custom binding in bindings.ini is honored.'
+        $summary='Native mouse active (built-in axes; DARNER_BINDINGS_ONLY not set)'
+    }else{
+        $summary='Mouse & Keyboard active (DARNER_MNK=1, DARNER_BINDINGS_ONLY=1, CONTROLS=Auto — KB+M and controller coexist)'
+    }
+    return @{path=$file;exists=$exists;controls=$controls;mnk=$mnk;bindingsOnly=$bindingsOnly;nativeMouse=$nativeMouse;prompts=$prompts;summary=$summary;warning=$warning}
+}
+function Update-DarnerSettingsText([string]$Existing,[hashtable]$Updates){
+    $lines=New-Object System.Collections.Generic.List[string]
+    if($Existing){
+        foreach($l in ($Existing.Replace("`r`n","`n").TrimEnd("`n").Split("`n"))){$lines.Add($l)}
+    }else{
+        $lines.Add('# Saved by the F1 menu; applied over the play settings at every start (an empty value: unset).')
+    }
+    $seen=@{}
+    for($i=0;$i -lt $lines.Count;$i++){
+        if($lines[$i] -match '^\s*(DARNER_[A-Z0-9_]+)\s*='){
+            $k=$Matches[1]
+            if($Updates.ContainsKey($k)){
+                $lines[$i]="$k=$($Updates[$k])"
+                $seen[$k]=$true
+            }
+        }
+    }
+    foreach($k in $Updates.Keys){
+        if(-not $seen.ContainsKey($k)){$lines.Add("$k=$($Updates[$k])")}
+    }
+    return ($lines -join "`r`n")+"`r`n"
+}
+function Ensure-InputBackup($p,[string]$Kind,[string]$SourcePath){
+    $manifest=@{appId=$AppId;files=@{}}
+    if(Test-Path -LiteralPath $p.InputManifest -PathType Leaf){
+        $existing=Get-Content -LiteralPath $p.InputManifest -Raw | ConvertFrom-Json
+        foreach($prop in $existing.files.PSObject.Properties){$manifest.files[$prop.Name]=@{target=$prop.Value.target;backup=$prop.Value.backup;sha256=$prop.Value.sha256;existed=[bool]$prop.Value.existed}}
+    }
+    if($manifest.files.ContainsKey($Kind)){return}
+    New-Item -ItemType Directory -Force -Path $p.InputBackups | Out-Null
+    $leaf=if($Kind -eq 'darnerSettings'){'darner-settings.txt'}else{'bindings.ini'}
+    $backupFile=Join-Path $p.InputBackups $leaf
+    if(Test-Path -LiteralPath $SourcePath -PathType Leaf){
+        $raw=[IO.File]::ReadAllBytes($SourcePath)
+        [IO.File]::WriteAllBytes($backupFile,$raw)
+        $manifest.files[$Kind]=@{target=[IO.Path]::GetFullPath($SourcePath);backup=$backupFile;sha256=(Hash $backupFile);existed=$true}
+    }else{
+        $manifest.files[$Kind]=@{target=[IO.Path]::GetFullPath($SourcePath);backup='';sha256='';existed=$false}
+    }
+    [IO.File]::WriteAllBytes($p.InputManifest,(Bytes ($manifest | ConvertTo-Json -Depth 6)))
 }
 function Read-State($p){
     if(Test-Path -LiteralPath $p.State){
@@ -145,7 +245,8 @@ function Keyboard-SourceZip {
     return $zip
 }
 function Check-Paths($p,$state){
-    foreach($path in $p.Values){
+    foreach($key in @('Base','Backups','State','Profile','Runner','Launcher','Dxgi','Chain','Config','Art')){
+        $path=$p[$key]
         $item=Get-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue
         if($item -and ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)){throw "Linked installer target is not supported: $path"}
     }
@@ -176,9 +277,22 @@ function Inspect-Selection{
         $message=if($supported){'GTA VI 1.0.2.1 verified. Choose your icon pack and click Install. Restart the game after changing packs.'}else{'This game executable does not match the supported 1.0.2.1 build. No files have been changed.'}
     }
     if($state -and $state.installed){$message+=" Installed choice: $($state.style)."}
+    $darnerSettings=$null;$inputModeSummary='';$inputModeWarning=''
+    if($EngineFeatures.engineKind -eq 'darner'){
+        $darnerSettings=Read-DarnerSettings $RuntimeRoot
+        $inputModeSummary=$darnerSettings.summary
+        $inputModeWarning=$darnerSettings.warning
+    }elseif($EngineFeatures.nativeBindings){
+        $inputModeSummary='Native Larp bindings.ini (LARP_MNK_BINDINGS — keyboard/mouse and controller coexist)'
+    }elseif($EngineFeatures.enhanced){
+        $inputModeSummary='Enhanced Larp controls.ini (LARP_CONTROLS=mnk)'
+    }else{
+        $inputModeSummary='Legacy Larp (controller packs only)'
+    }
     $keyboard=Keyboard-Profile;$art=[GtaKeyboard.Keyboard]::Generate($keyboard,(Keyboard-SourceZip))
-    $details=@{mode=$keyboard.mode;enhanced=$keyboard.enhanced;inputSchema=$keyboard.inputSchema;source=$keyboard.source;controlsPath=$keyboard.controlsPath;controlsSha256=$keyboard.controlsSha256;rows=$keyboard.rows;face=$art.face;controls=$art.controls;all=$art.all}
-    @{ok=$true;supported=$supported;engineKind=$EngineFeatures.engineKind;engineExe=$EngineExe;runtimeRoot=$RuntimeRoot;gameExe=$GameExe;keyboardProfile=$details;installed=[bool]($state -and $state.installed);installedStyle=if($state){$state.style}else{''};installedArtPack=if($state){$state.artPack}else{''};message=$message;launcher=$p.Launcher}
+    $details=@{mode=$keyboard.mode;enhanced=$keyboard.enhanced;inputSchema=$keyboard.inputSchema;source=$keyboard.source;controlsPath=$keyboard.controlsPath;controlsSha256=$keyboard.controlsSha256;rows=$keyboard.rows;face=$art.face;controls=$art.controls;all=$art.all;inputModeSummary=$inputModeSummary;inputModeWarning=$inputModeWarning}
+    $hasInputBackup=Test-Path -LiteralPath $p.InputManifest -PathType Leaf
+    @{ok=$true;supported=$supported;engineKind=$EngineFeatures.engineKind;engineExe=$EngineExe;runtimeRoot=$RuntimeRoot;gameExe=$GameExe;keyboardProfile=$details;darnerSettings=$darnerSettings;inputModeSummary=$inputModeSummary;inputModeWarning=$inputModeWarning;hasInputBackup=$hasInputBackup;installed=[bool]($state -and $state.installed);installedStyle=if($state){$state.style}else{''};installedArtPack=if($state){$state.artPack}else{''};message=$message;launcher=$p.Launcher}
 }
 function Transaction($p,$plan){
     New-Item -ItemType Directory -Force -Path $p.Base,$p.Backups | Out-Null
@@ -265,15 +379,43 @@ function Apply-Selection{
     if($artBytes){$hashes.Art=$actual}
     $record=@{appId=$AppId;installed=$true;style=$Style;artPack=$ArtPack;hashes=$hashes;originalDxgiHash=$originalHash;originalBackup=$originalBackup;installedUtc=[DateTime]::UtcNow.ToString('o')}
     $plan[$p.State]=Bytes ($record | ConvertTo-Json -Depth 6)
+    # Darner settings synchronization: disable Darner's own prompt renderer
+    # (DARNER_PROMPTS=xbox) so it never conflicts with our DXGI artwork, and
+    # enable DARNER_MNK=1 + DARNER_BINDINGS_ONLY=1 + CONTROLS=Auto when
+    # installing Keyboard + Mouse so custom bindings work alongside controllers.
+    if($EngineFeatures.engineKind -eq 'darner'){
+        $dsPath=Join-Path $RuntimeRoot 'darner-settings.txt'
+        $dsItem=Get-Item -LiteralPath $dsPath -Force -ErrorAction SilentlyContinue
+        if($dsItem -and ($dsItem.Attributes -band [IO.FileAttributes]::ReparsePoint)){throw 'Linked darner-settings.txt is not supported.'}
+        if((Test-Path -LiteralPath $dsPath -PathType Leaf) -or $Style -eq 'Keyboard'){
+            $updates=[ordered]@{DARNER_PROMPTS='xbox'}
+            if($Style -eq 'Keyboard'){
+                $updates.DARNER_MNK='1'
+                $updates.DARNER_BINDINGS_ONLY='1'
+                $updates.DARNER_CONTROLS=''
+            }
+            $existingText=if(Test-Path -LiteralPath $dsPath -PathType Leaf){[IO.File]::ReadAllText($dsPath)}else{''}
+            $updatedText=Update-DarnerSettingsText $existingText $updates
+            if($updatedText -cne $existingText){
+                Ensure-InputBackup $p 'darnerSettings' $dsPath
+                $plan[$dsPath]=Bytes $updatedText
+            }
+        }
+    }
     if($script:BindingEdit){
         if((Hash $script:BindingEdit.Path) -ine $script:BindingEdit.ExpectedHash){throw 'Bindings changed during editing. Reopen the editor before saving.'}
+        Ensure-InputBackup $p 'bindings' $script:BindingEdit.Path
         $plan[$script:BindingEdit.Path]=$script:BindingEdit.Bytes
     }
     Transaction $p $plan
-    $message="Installed $Style icons. Restart using your usual launcher. Use Restore Original to undo the installation. Your saves and shader caches are kept."
+    $message="Installed $Style icons. Restart using your usual launcher. Use Restore Icons to undo the artwork mod. Your saves and shader caches are kept."
     if($keyboard -and $keyboard.mode -eq 'PC'){
-        $cfgName=if($keyboard.inputSchema -in @('native-bindings','darner-bindings')){'bindings.ini'}else{'controls.ini'}
-        $message="Installed PC keyboard/mouse icons matched to your bindings. Use Launch Game to start in keyboard/mouse mode. Reapply the pack after editing $cfgName."
+        if($EngineFeatures.engineKind -eq 'darner'){
+            $message='Installed Darner Keyboard + Mouse icons and enabled DARNER_MNK=1, DARNER_BINDINGS_ONLY=1, CONTROLS=Auto (controller coexistence kept) and DARNER_PROMPTS=xbox in darner-settings.txt. Restart with Launch-Darner-Official.cmd or Launch Game.'
+        }else{
+            $cfgName=if($keyboard.inputSchema -eq 'native-bindings'){'bindings.ini'}else{'controls.ini'}
+            $message="Installed PC keyboard/mouse icons matched to your bindings. Use Launch-CNF.cmd or Launch Game to start. Reapply the pack after editing $cfgName."
+        }
     }
     @{ok=$true;supported=$true;installed=$true;engineKind=$EngineFeatures.engineKind;engineExe=$EngineExe;runtimeRoot=$RuntimeRoot;gameExe=$GameExe;launcher=$p.Launcher;message=$message}
 }
@@ -295,8 +437,36 @@ function Save-Bindings{
     $script:BindingEdit=@{Path=$target;ExpectedHash=$ExpectedBindingsHash;Bytes=[IO.File]::ReadAllBytes($BindingsDraft);Profile=$profile}
     $script:Style='Keyboard';$script:ArtPack='keyboard-pc'
     $result=Apply-Selection
-    $result.message='Bindings saved and matching keyboard/mouse icons installed. Original bindings are backed up beside the engine. Restart the game to use the changes.'
+    $result.message='Bindings saved and matching keyboard/mouse icons installed. Original bindings/settings are backed up separately (use Restore Input Settings to revert them). Restart the game to use the changes.'
     return $result
+}
+function Restore-Input{
+    Resolve-Selection;Ensure-Closed;$p=Paths
+    if(-not(Test-Path -LiteralPath $p.InputManifest -PathType Leaf)){throw 'No saved input settings or bindings backup exists for this engine.'}
+    $manifest=Get-Content -LiteralPath $p.InputManifest -Raw | ConvertFrom-Json
+    if($manifest.appId -ne $AppId){throw 'Unrecognized input backup record; no files were changed.'}
+    $plan=[ordered]@{}
+    $restoredNames=New-Object System.Collections.Generic.List[string]
+    $backupRoot=([IO.Path]::GetFullPath($p.InputBackups).TrimEnd('\')+'\')
+    foreach($prop in $manifest.files.PSObject.Properties){
+        $entry=$prop.Value
+        $target=[IO.Path]::GetFullPath([string]$entry.target)
+        $item=Get-Item -LiteralPath $target -Force -ErrorAction SilentlyContinue
+        if($item -and ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)){throw "Linked input target is not supported: $target"}
+        if([bool]$entry.existed){
+            $bak=[IO.Path]::GetFullPath([string]$entry.backup)
+            if(-not $bak.StartsWith($backupRoot,[StringComparison]::OrdinalIgnoreCase)){throw 'Input backup is outside the mod backup folder.'}
+            $bakItem=Get-Item -LiteralPath $bak -Force
+            if(($bakItem.Attributes -band [IO.FileAttributes]::ReparsePoint) -or (Hash $bak) -ine [string]$entry.sha256){throw 'Input backup checksum verification failed.'}
+            $plan[$target]=[IO.File]::ReadAllBytes($bak)
+        }else{
+            $plan[$target]=$null
+        }
+        $restoredNames.Add((Split-Path -Leaf $target))
+    }
+    if($plan.Count -eq 0){throw 'Input backup manifest is empty.'}
+    Transaction $p $plan
+    @{ok=$true;restored=$restoredNames;message=("Restored original input files ("+($restoredNames -join ', ')+"). Installed icon artwork was left untouched; reapply Keyboard + Mouse if you want icons regenerated to match.")}
 }
 function Remove-Selection{
     Resolve-Selection;Ensure-Closed;$p=Paths;$state=Read-State $p
@@ -313,7 +483,7 @@ function Remove-Selection{
     foreach($key in @('Chain','Config','Profile','Runner','Launcher','Art')){$plan[$p[$key]]=$null}
     $state.installed=$false;$plan[$p.State]=Bytes ($state | ConvertTo-Json -Depth 6)
     Transaction $p $plan
-    @{ok=$true;installed=$false;message='Icon mod removed. Original DXGI/Menyoo restored exactly. Backups and diagnostic log were kept.'}
+    @{ok=$true;installed=$false;message='Icon artwork removed and original DXGI/Menyoo restored exactly. Edited bindings and input settings were kept (use Restore Input Settings to revert those separately).'}
 }
 function Pick-Exe([string]$Title,[string]$Filter){
     Add-Type -AssemblyName System.Windows.Forms
@@ -322,17 +492,17 @@ function Pick-Exe([string]$Title,[string]$Filter){
 }
 try{
     if($Interactive){
-        Write-Host 'Larp Button Icons - actual in-game artwork replacement'
-        if(-not $EngineExe){$script:EngineExe=Pick-Exe 'Choose larp.exe / larp-menyoo.exe' 'Windows engine (*.exe)|*.exe'}
+        Write-Host 'GTA VI Button Icons - actual in-game artwork replacement'
+        if(-not $EngineExe){$script:EngineExe=Pick-Exe 'Choose larp.exe / darner.exe' 'Windows engine (*.exe)|*.exe'}
         if(-not $EngineExe){exit 0}
         Resolve-Selection
         if(-not $GameExe -or -not(Test-Path -LiteralPath $GameExe)){$script:GameExe=Pick-Exe 'Choose game_scarlett_master.exe' 'Game executable|game_scarlett_master.exe'}
         Write-Host "Runtime: $RuntimeRoot"
-        switch(Read-Host '1 Xbox original, 2 PlayStation, 3 Keyboard key caps, R Remove, Enter Cancel'){
-            '1'{$script:Style='Xbox';$Action='Apply'}'2'{$script:Style='PlayStation';$Action='Apply'}'3'{$script:Style='Keyboard';$Action='Apply'}'R'{$Action='Remove'}default{exit 0}
+        switch(Read-Host '1 Xbox original, 2 PlayStation, 3 Keyboard key caps, R Remove icons, I Restore input settings, Enter Cancel'){
+            '1'{$script:Style='Xbox';$Action='Apply'}'2'{$script:Style='PlayStation';$Action='Apply'}'3'{$script:Style='Keyboard';$Action='Apply'}'R'{$Action='Remove'}'I'{$Action='RestoreInput'}default{exit 0}
         }
     }
-    $result=switch($Action){'Inspect'{Inspect-Selection}'Apply'{Apply-Selection}'Remove'{Remove-Selection}'SaveBindings'{Save-Bindings}}
+    $result=switch($Action){'Inspect'{Inspect-Selection}'Apply'{Apply-Selection}'Remove'{Remove-Selection}'SaveBindings'{Save-Bindings}'RestoreInput'{Restore-Input}}
     $result | ConvertTo-Json -Depth 7 -Compress
     if($Interactive){Read-Host 'Press Enter to close' | Out-Null}
 }catch{

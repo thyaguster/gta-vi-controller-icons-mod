@@ -1,4 +1,4 @@
-﻿param([switch]$CheckOnly)
+param([switch]$CheckOnly)
 $ErrorActionPreference='Stop'
 if($PSVersionTable.PSEdition -eq 'Desktop'){
     $env:PSModulePath=(Join-Path $PSHOME 'Modules')+';'+(Join-Path $env:ProgramFiles 'WindowsPowerShell\Modules')
@@ -22,8 +22,9 @@ try {
             if(-not(Test-Path -LiteralPath $cfg.controlsPath)){throw 'The selected bindings.ini is missing. Reapply the keyboard icon pack.'}
             if((Get-FileHash -LiteralPath $cfg.controlsPath).Hash -ine $cfg.controlsSha256){throw 'Your bindings.ini changed. Reapply the keyboard pack in the icon installer to update its labels.'}
             $values.DARNER_MNK='1'
+            $values.DARNER_BINDINGS_ONLY='1'
             $values.DARNER_MNK_BINDINGS=$cfg.controlsPath
-            $arguments+=@('--set','DARNER_MNK=1','--set',('DARNER_MNK_BINDINGS='+$cfg.controlsPath))
+            $arguments+=@('--set','DARNER_MNK=1','--set','DARNER_BINDINGS_ONLY=1','--set','DARNER_CONTROLS=','--set',('DARNER_MNK_BINDINGS='+$cfg.controlsPath))
         }
     }else{
         $values=[ordered]@{LARP_PROMPTS='xbox';LARP_CACHE_DIR=(Join-Path $cfg.runtimeRoot 'cache');LARP_DATA_DIR=(Join-Path $cfg.runtimeRoot 'data')}
@@ -72,6 +73,12 @@ try {
     }
     if($CheckOnly){@{engine=$cfg.engineExe;workingDirectory=$cfg.runtimeRoot;arguments=$arguments;environment=$values} | ConvertTo-Json -Depth 6;exit 0}
     if(Get-Process -ErrorAction SilentlyContinue | Where-Object {$_.ProcessName -match '^(larp|darner)(-|$)'}){throw 'Close the running game/runner before starting this profile.'}
+    # Respect existing NVIDIA-profile preflight check when available.
+    $nvChecker='C:\Scripts\gta-vi\tools\Ensure-NvidiaProfile.ps1'
+    if(Test-Path -LiteralPath $nvChecker -PathType Leaf){
+        & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $nvChecker -EngineExe $cfg.engineExe -Kind $(if($isDarner){'Darner'}else{'Larp'})
+        if($LASTEXITCODE -ne 0){throw 'NVIDIA profile setup was not completed. The game was not started.'}
+    }
     foreach($key in $values.Keys){Set-Item -LiteralPath "env:$key" -Value $values[$key]}
     $logs=Join-Path $cfg.runtimeRoot 'logs';New-Item -ItemType Directory -Path $logs -Force | Out-Null
     $log=Join-Path $logs ('button-icons-'+[DateTime]::Now.ToString('yyyyMMdd-HHmmss')+'.log')
@@ -88,7 +95,7 @@ try {
     Write-Error -ErrorAction Continue $_.Exception.Message
     if(-not $CheckOnly){
         Add-Type -AssemblyName System.Windows.Forms
-        [Windows.Forms.MessageBox]::Show($_.Exception.Message,'Larp Button Icons') | Out-Null
+        [Windows.Forms.MessageBox]::Show($_.Exception.Message,'GTA VI Button Icons') | Out-Null
     }
     exit 1
 }
