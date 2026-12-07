@@ -1,0 +1,86 @@
+﻿[
+    {
+        "id":  "xbox-white",
+        "family":  "Xbox",
+        "label":  "White",
+        "sha256":  "c92fd1dfc00dff50c040053dcacd59d5a6ce0d978d7d6ada8a2cdf57fb300aef",
+        "iconCount":  38
+    },
+    {
+        "id":  "xbox-outline",
+        "family":  "Xbox",
+        "label":  "Outline",
+        "sha256":  "ef6178cc9e937ef69b6c970433381fb574ba89508cc17b0653abf99c7e746613",
+        "iconCount":  38
+    },
+    {
+        "id":  "xbox-color",
+        "family":  "Xbox",
+        "label":  "Color",
+        "sha256":  "e9be371f4a352d4cd057ccce8028d5e464ffe48305ec2666eb4a83c9a1177636",
+        "iconCount":  38
+    },
+    {
+        "id":  "xbox-ring",
+        "family":  "Xbox",
+        "label":  "Color ring",
+        "sha256":  "2e1b6ec0a0de1f6a270554b40bcc49ac114a0c359025d1f8791823f4bffa881f",
+        "iconCount":  38
+    },
+    {
+        "id":  "ps-white",
+        "family":  "PlayStation",
+        "label":  "White",
+        "sha256":  "24e05a63ad0107ad3d472952a41686bd6856de95cf9a674199c13ebdda98baca",
+        "iconCount":  38
+    },
+    {
+        "id":  "ps-outline",
+        "family":  "PlayStation",
+        "label":  "Outline",
+        "sha256":  "f64064867873229ab7ce0f78ceb5a3d4dd0b6821491e058bd148ae9fadd88783",
+        "iconCount":  38
+    },
+    {
+        "id":  "ps-color",
+        "family":  "PlayStation",
+        "label":  "PS color",
+        "sha256":  "9ee010bf684703f0683304a47a769f41431ea1f96a150d075f957f4142f9c59f",
+        "iconCount":  38
+    },
+    {
+        "id":  "switch-solid",
+        "family":  "Switch",
+        "label":  "Solid",
+        "sha256":  "45c6c5aca9420aee09b3e283587562764cb4e67354dba1d2d01bcff029d94b65",
+        "iconCount":  38
+    },
+    {
+        "id":  "switch-outline",
+        "family":  "Switch",
+        "label":  "Outline",
+        "sha256":  "69942ae5ca6757bf8a687dae7fb80c49de550642793a4e638bba64556d890879",
+        "iconCount":  38
+    },
+    {
+        "label":  "Auto",
+        "family":  "Keyboard",
+        "id":  "keyboard-auto",
+        "iconCount":  38,
+        "sha256":  "9b54dafa45e4b10d95b3a1f7e46ef21d6ff9fc8320f295a95b0dc3b95df3ee14"
+    },
+    {
+        "label":  "PC",
+        "family":  "Keyboard",
+        "id":  "keyboard-pc",
+        "iconCount":  38,
+        "sha256":  "43dded68043ab6d8c13feb2641b900202e2e9e1a7e483608b823a38c17ba1d53"
+    },
+    {
+        "id":  "keyboard-white",
+        "family":  "Keyboard",
+        "label":  "Legacy",
+        "sha256":  "0d7f48356f59a269604ab65df957e4c5c91697a0cde98ce16902a505426dc8a8",
+        "iconCount":  38
+    }
+]

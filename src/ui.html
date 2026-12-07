@@ -1,0 +1,1069 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GTA VI Controller Icons Mod</title>
+<style>
+  :root {
+    --bg: #0f0d1a;
+    --bg-elev: #191629;
+    --card: #1d1930;
+    --card-hover: #241f3a;
+    --tray: #131020;
+    --tile: #282340;
+    --tile-hover: #332d50;
+    --border: rgba(255, 255, 255, 0.085);
+    --border-strong: rgba(255, 255, 255, 0.16);
+    --fg: #f7f3fc;
+    --muted: #a49bb8;
+    --dim: #797191;
+    --vice-pink: #d946a8;
+    --vice-pink-2: #b93892;
+    --vice-coral: #e45c78;
+    --vice-mint: #24b49c;
+    --vice-mint-bright: #4ce3c6;
+    --vice-indigo: #5d78e6;
+    --warn: #f4be74;
+    --danger: #a83c58;
+    --danger-hover: #c04867;
+    --radius: 12px;
+    --radius-sm: 8px;
+  }
+  * { box-sizing: border-box; user-select: none; }
+  html, body {
+    margin: 0; padding: 0; height: 100%;
+    background:
+      radial-gradient(ellipse 680px 320px at 14% -8%, rgba(217, 70, 168, 0.18), transparent 68%),
+      radial-gradient(ellipse 640px 300px at 88% -6%, rgba(36, 180, 156, 0.15), transparent 68%),
+      var(--bg);
+    color: var(--fg);
+    font: 13px/1.45 "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(164, 155, 184, 0.25); border-radius: 99px; }
+  ::-webkit-scrollbar-thumb:hover { background: rgba(164, 155, 184, 0.42); }
+
+  .app {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 18px 20px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  /* Header */
+  .header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .brand-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .title {
+    margin: 0;
+    font-size: 23px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    background: linear-gradient(95deg, #ffffff 0%, #f5d8f0 62%, #b6f5e8 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .ver-pill {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--vice-mint-bright);
+    background: rgba(36, 180, 156, 0.14);
+    border: 1px solid rgba(76, 227, 198, 0.28);
+    padding: 2px 8px;
+    border-radius: 99px;
+    letter-spacing: 0.02em;
+  }
+  .subtitle {
+    margin: 3px 0 0;
+    color: var(--muted);
+    font-size: 12.5px;
+  }
+  .header-links {
+    display: flex;
+    gap: 7px;
+    flex-shrink: 0;
+    padding-top: 2px;
+  }
+
+  /* Buttons */
+  button {
+    font: inherit;
+    color: var(--fg);
+    background: var(--tile);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 7px 13px;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 12.5px;
+    transition: background 0.14s ease, border-color 0.14s ease, transform 0.08s ease, opacity 0.14s ease, box-shadow 0.14s ease;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    white-space: nowrap;
+  }
+  button:hover:not(:disabled) { background: var(--tile-hover); border-color: var(--border-strong); }
+  button:active:not(:disabled) { transform: translateY(1px); }
+  button:disabled { opacity: 0.42; cursor: not-allowed; }
+  .btn-sm { padding: 5px 11px; font-size: 12px; }
+  .btn-mint { background: linear-gradient(135deg, #22a891, #1e8f7d); border-color: rgba(76, 227, 198, 0.25); }
+  .btn-mint:hover:not(:disabled) { background: linear-gradient(135deg, #29be9f, #22a38e); box-shadow: 0 4px 14px rgba(36, 180, 156, 0.28); }
+  .btn-pink { background: linear-gradient(135deg, #d145a3, #a83384); border-color: rgba(255, 130, 214, 0.25); }
+  .btn-pink:hover:not(:disabled) { background: linear-gradient(135deg, #e052b1, #bc3b94); box-shadow: 0 4px 14px rgba(217, 70, 168, 0.28); }
+  .btn-indigo { background: linear-gradient(135deg, #5d78e6, #4960c9); border-color: rgba(130, 156, 255, 0.25); }
+  .btn-indigo:hover:not(:disabled) { background: linear-gradient(135deg, #6d86f0, #556cd6); box-shadow: 0 4px 14px rgba(93, 120, 230, 0.28); }
+  .btn-coral { background: linear-gradient(135deg, #d44e6c, #b33b58); border-color: rgba(255, 138, 162, 0.25); }
+  .btn-coral:hover:not(:disabled) { background: linear-gradient(135deg, #e35a79, #c44463); box-shadow: 0 4px 14px rgba(212, 78, 108, 0.28); }
+  .btn-danger { background: rgba(168, 60, 88, 0.85); border-color: rgba(240, 120, 150, 0.25); }
+  .btn-danger:hover:not(:disabled) { background: var(--danger-hover); }
+
+  /* Path / Engine Card */
+  .panel {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 13px 15px;
+    box-shadow: 0 6px 22px rgba(0, 0, 0, 0.28);
+  }
+  .path-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 8px;
+  }
+  .game-tag {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 700;
+    font-size: 13px;
+    letter-spacing: 0.01em;
+  }
+  .game-chip {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    padding: 2px 7px;
+    border-radius: 5px;
+    background: linear-gradient(135deg, rgba(217, 70, 168, 0.28), rgba(36, 180, 156, 0.24));
+    border: 1px solid rgba(217, 70, 168, 0.35);
+    color: #ffd8f2;
+  }
+  .path-actions { display: flex; align-items: center; gap: 7px; }
+  .badge {
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 3px 10px;
+    border-radius: 99px;
+    background: rgba(164, 155, 184, 0.12);
+    color: var(--muted);
+    border: 1px solid var(--border);
+  }
+  .badge.installed {
+    background: rgba(36, 180, 156, 0.16);
+    color: var(--vice-mint-bright);
+    border-color: rgba(76, 227, 198, 0.34);
+  }
+  .folder-line {
+    font-size: 11.5px;
+    color: var(--muted);
+    margin-bottom: 8px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    user-select: text;
+  }
+  .engine-row {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 12px;
+  }
+  select.engine-select {
+    width: 100%;
+    background: var(--tray);
+    color: var(--fg);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    padding: 7px 11px;
+    font: inherit;
+    font-size: 12.5px;
+    outline: none;
+    cursor: pointer;
+  }
+  select.engine-select:focus { border-color: var(--vice-pink); box-shadow: 0 0 0 2px rgba(217, 70, 168, 0.2); }
+  select.engine-select option { background: #191629; color: var(--fg); }
+  .detected-text {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  .detected-text.ok { color: var(--vice-mint-bright); }
+  .detected-text.warn { color: var(--warn); }
+
+  /* 4-Card Grid */
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 11px;
+  }
+  .pack-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 13px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+    transition: border-color 0.16s ease, transform 0.16s ease, box-shadow 0.16s ease;
+    position: relative;
+  }
+  .pack-card:hover { border-color: var(--border-strong); }
+  .pack-card.active-installed {
+    border-color: rgba(76, 227, 198, 0.45);
+    box-shadow: 0 0 0 1px rgba(76, 227, 198, 0.2), 0 8px 24px rgba(0, 0, 0, 0.32);
+  }
+  .card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .card-title { font-size: 15px; font-weight: 700; letter-spacing: -0.01em; }
+  .installed-dot {
+    font-size: 10px; font-weight: 700; letter-spacing: 0.05em;
+    color: var(--vice-mint-bright);
+    background: rgba(36, 180, 156, 0.16);
+    border: 1px solid rgba(76, 227, 198, 0.35);
+    padding: 1px 6px; border-radius: 99px;
+    display: none;
+  }
+  .pack-card.active-installed .installed-dot { display: inline-block; }
+
+  .variants {
+    display: flex;
+    gap: 4px;
+    min-height: 28px;
+    align-items: center;
+  }
+  .variant-btn {
+    flex: 1;
+    padding: 4px 5px;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--muted);
+    background: var(--tray);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+  }
+  .variant-btn.selected { color: #fff; border-color: transparent; }
+  .variant-btn.selected.accent-xbox { background: var(--vice-mint); }
+  .variant-btn.selected.accent-ps { background: var(--vice-indigo); }
+  .variant-btn.selected.accent-switch { background: var(--vice-coral); }
+  .kb-tagline {
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+  }
+
+  .strip-label {
+    font-size: 9.5px;
+    font-weight: 700;
+    letter-spacing: 0.07em;
+    color: var(--dim);
+    text-transform: uppercase;
+    margin-bottom: 3px;
+  }
+  .strip-label.warn { color: var(--warn); }
+  .strip-tray {
+    background: var(--tray);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    border-radius: 8px;
+    padding: 5px 6px;
+    height: 46px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+  .strip-tray img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    image-rendering: -webkit-optimize-contrast;
+    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.45));
+  }
+  .install-btn {
+    margin-top: 4px;
+    width: 100%;
+    padding: 9px 10px;
+    font-size: 12.5px;
+  }
+
+  /* Bindings Drawer */
+  .drawer-toggle {
+    width: 100%;
+    justify-content: flex-start;
+    background: var(--card);
+    padding: 9px 14px;
+    font-size: 12.5px;
+    border-radius: var(--radius-sm);
+  }
+  .drawer-toggle .chev { display: inline-block; transition: transform 0.16s ease; color: var(--vice-pink); }
+  .drawer-toggle.open .chev { transform: rotate(90deg); }
+  .drawer-body {
+    display: none;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px 14px;
+    margin-top: -4px;
+  }
+  .drawer-body.open { display: block; }
+  .drawer-source {
+    font-size: 11.5px;
+    color: var(--muted);
+    margin-bottom: 10px;
+    user-select: text;
+    word-break: break-all;
+  }
+  .binding-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 7px;
+  }
+  .binding-tile {
+    background: var(--tray);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 7px 10px;
+  }
+  .binding-tile .k { font-size: 10.5px; color: var(--muted); }
+  .binding-tile .v { font-size: 12.5px; font-weight: 700; color: var(--fg); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  /* Action Bar */
+  .actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .actions-left, .actions-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .hint-note { font-size: 11.5px; color: var(--dim); }
+
+  /* Progress & Status */
+  .progress-wrap {
+    height: 4px;
+    border-radius: 99px;
+    background: rgba(255, 255, 255, 0.06);
+    overflow: hidden;
+    opacity: 0;
+    transition: opacity 0.16s ease;
+  }
+  .progress-wrap.active { opacity: 1; }
+  .progress-bar {
+    height: 100%;
+    width: 38%;
+    border-radius: 99px;
+    background: linear-gradient(90deg, var(--vice-pink), var(--vice-mint-bright));
+    animation: slide 1.15s ease-in-out infinite;
+  }
+  @keyframes slide {
+    0% { transform: translateX(-110%); }
+    100% { transform: translateX(300%); }
+  }
+  .status-box {
+    background: #0b0914;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 9px 12px;
+    min-height: 48px;
+    max-height: 76px;
+    overflow-y: auto;
+    font-size: 12px;
+    color: var(--muted);
+    user-select: text;
+    white-space: pre-wrap;
+  }
+  .status-box.error { color: #fca5a5; border-color: rgba(248, 113, 113, 0.35); }
+
+  /* Modals */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(8, 6, 15, 0.76);
+    backdrop-filter: blur(5px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    z-index: 50;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    background: var(--bg-elev);
+    border: 1px solid var(--border-strong);
+    border-radius: 14px;
+    width: 100%;
+    max-width: 760px;
+    max-height: 88vh;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 22px 60px rgba(0, 0, 0, 0.65);
+    overflow: hidden;
+  }
+  .modal-sm { max-width: 520px; }
+  .modal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 13px 16px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(255, 255, 255, 0.02);
+  }
+  .modal-title { font-size: 15px; font-weight: 700; }
+  .modal-body {
+    padding: 14px 16px;
+    overflow-y: auto;
+    flex: 1;
+    font-size: 13px;
+    color: var(--fg);
+  }
+  .modal-foot {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    padding: 11px 16px;
+    border-top: 1px solid var(--border);
+    background: rgba(0, 0, 0, 0.16);
+  }
+  .modal-lg { max-width: 980px; }
+  .gallery-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .gallery-section {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .gallery-section-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .gallery-section-title { font-size: 12.5px; font-weight: 700; }
+  .gallery-section-meta { font-size: 10.5px; color: var(--muted); }
+  .gallery-img {
+    width: 100%;
+    display: block;
+    background: var(--tray);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 6px;
+    image-rendering: -webkit-optimize-contrast;
+  }
+
+  /* Bindings Editor Table */
+  .editor-help {
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 10px;
+    line-height: 1.45;
+  }
+  .editor-help code {
+    color: var(--vice-mint-bright);
+    background: rgba(255, 255, 255, 0.06);
+    padding: 1px 5px;
+    border-radius: 4px;
+  }
+  .editor-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12.5px;
+  }
+  .editor-table th {
+    text-align: left;
+    padding: 7px 10px;
+    background: var(--tile);
+    color: var(--muted);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    position: sticky;
+    top: 0;
+  }
+  .editor-table td {
+    padding: 5px 8px;
+    border-bottom: 1px solid var(--border);
+  }
+  .editor-table td.key-col { font-weight: 600; color: var(--fg); width: 42%; }
+  .editor-table input {
+    width: 100%;
+    background: var(--tray);
+    color: var(--fg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 5px 8px;
+    font: inherit;
+    outline: none;
+  }
+  .editor-table input:focus { border-color: var(--vice-pink); }
+  .editor-msg {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 10px;
+    min-height: 20px;
+  }
+  .editor-msg.error { color: #fca5a5; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <div>
+      <div class="brand-row">
+        <h1 class="title">GTA VI Controller Icons Mod</h1>
+        <span class="ver-pill" id="verPill">v0.7.0</span>
+      </div>
+      <p class="subtitle">Choose an icon pack, preview crisp button artwork, and install it for your existing Larp or Darner game.</p>
+    </div>
+    <div class="header-links">
+      <button class="btn-sm" id="btnAllIcons">All Icons</button>
+      <button class="btn-sm" id="btnHelp">Help</button>
+      <button class="btn-sm" id="btnCredits">Credits</button>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="path-top">
+      <div class="game-tag">
+        <span class="game-chip">GTA VI</span>
+        <span>Xbox Series 1.0.2.1</span>
+      </div>
+      <div class="path-actions">
+        <span class="badge" id="badge">Original icons</span>
+        <button class="btn-sm" id="btnSelectExe">Select engine…</button>
+        <button class="btn-sm" id="btnBrowse">Browse Folder…</button>
+      </div>
+    </div>
+    <div class="folder-line" id="folderText">No folder selected yet</div>
+    <div class="engine-row">
+      <select class="engine-select" id="engineSelect" disabled>
+        <option value="">Choose your GTA VI folder or select larp.exe / darner.exe…</option>
+      </select>
+      <div class="detected-text" id="detectedText">Choose your GTA VI folder or existing Larp / Darner installation.</div>
+    </div>
+  </div>
+
+  <div class="cards" id="cardsGrid"></div>
+
+  <button class="drawer-toggle" id="btnDrawer">
+    <span class="chev">▸</span>
+    <span>Detected keyboard / mouse bindings</span>
+  </button>
+  <div class="drawer-body" id="drawerBody"></div>
+
+  <div class="actions">
+    <div class="actions-left">
+      <button id="btnCheck">Check Installation</button>
+      <button class="btn-danger" id="btnRestore" disabled>Restore Original</button>
+      <button class="btn-mint" id="btnLaunch" disabled>Launch Game</button>
+      <button class="btn-pink" id="btnEditBindings" disabled>Edit Bindings…</button>
+    </div>
+    <div class="actions-right">
+      <span class="hint-note">Backups are automatic · Restart after installing</span>
+    </div>
+  </div>
+
+  <div class="progress-wrap" id="progressWrap"><div class="progress-bar"></div></div>
+  <div class="status-box" id="statusBox">Choose your GTA VI folder to detect existing Larp / Darner installations.</div>
+</div>
+
+<!-- Info / Help / Credits Modal -->
+<div class="modal-backdrop" id="infoModal">
+  <div class="modal modal-sm">
+    <div class="modal-head">
+      <div class="modal-title" id="infoTitle">Info</div>
+      <button class="btn-sm" data-close="infoModal">Close</button>
+    </div>
+    <div class="modal-body" id="infoBody" style="white-space: pre-wrap; line-height: 1.55;"></div>
+    <div class="modal-foot">
+      <button class="btn-mint" data-close="infoModal">OK</button>
+    </div>
+  </div>
+</div>
+
+<!-- Restore Confirm Modal -->
+<div class="modal-backdrop" id="confirmModal">
+  <div class="modal modal-sm">
+    <div class="modal-head">
+      <div class="modal-title">Restore Original Icons</div>
+      <button class="btn-sm" data-close="confirmModal">Cancel</button>
+    </div>
+    <div class="modal-body">
+      Restore the original game icons and your original DXGI / Menyoo DLL?<br><br>
+      <span style="color: var(--muted);">Your edited keyboard/mouse bindings and game saves are kept.</span>
+    </div>
+    <div class="modal-foot">
+      <button data-close="confirmModal">Cancel</button>
+      <button class="btn-danger" id="btnConfirmRestore">Restore Original</button>
+    </div>
+  </div>
+</div>
+
+<!-- All Icons Gallery Modal -->
+<div class="modal-backdrop" id="galleryModal">
+  <div class="modal modal-lg">
+    <div class="modal-head">
+      <div class="modal-title">All Available GTA VI Button Icons</div>
+      <button class="btn-sm" data-close="galleryModal">Close</button>
+    </div>
+    <div class="modal-body">
+      <div class="gallery-grid" id="galleryList"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Bindings Editor Modal -->
+<div class="modal-backdrop" id="editorModal">
+  <div class="modal">
+    <div class="modal-head">
+      <div class="modal-title" id="editorTitle">Edit keyboard / mouse bindings</div>
+      <button class="btn-sm" id="btnEditorClose">Close</button>
+    </div>
+    <div class="modal-body">
+      <div class="editor-help" id="editorHelp"></div>
+      <table class="editor-table">
+        <thead><tr><th>Control / Setting</th><th>Keys / Value</th></tr></thead>
+        <tbody id="editorRows"></tbody>
+      </table>
+      <div class="editor-msg" id="editorMsg"></div>
+    </div>
+    <div class="modal-foot">
+      <button id="btnEditorCancel">Cancel</button>
+      <button class="btn-mint" id="btnEditorSave">Save + Update Icons</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const FAMILIES = [
+    { family: 'Xbox', title: 'Xbox', accent: 'xbox', btnClass: 'btn-mint', installText: 'Install Xbox Icons' },
+    { family: 'PlayStation', title: 'PlayStation', accent: 'ps', btnClass: 'btn-indigo', installText: 'Install PlayStation Icons' },
+    { family: 'Switch', title: 'Switch (Kenney)', accent: 'switch', btnClass: 'btn-coral', installText: 'Install Switch Icons' },
+    { family: 'Keyboard', title: 'Keyboard + Mouse', accent: 'kb', btnClass: 'btn-pink', installText: 'Install KB + Mouse Icons' }
+  ];
+
+  const state = {
+    version: '0.7.0',
+    choices: [],
+    selectedPack: { Xbox: 'xbox-white', PlayStation: 'ps-white', Switch: 'switch-solid', Keyboard: 'keyboard-pc' },
+    staticStrips: {},
+    engines: [],
+    selectedEngine: '',
+    folder: '',
+    supported: false,
+    installed: false,
+    installedStyle: '',
+    installedArtPack: '',
+    engineKind: '',
+    launcherExists: false,
+    keyboardProfile: null,
+    busy: false,
+    drawerOpen: false,
+    editor: null
+  };
+
+  let reqSeq = 0;
+  const pending = new Map();
+
+  function callHost(action, data = {}) {
+    return new Promise((resolve, reject) => {
+      const id = ++reqSeq;
+      pending.set(id, { resolve, reject });
+      if (window.chrome && window.chrome.webview) {
+        window.chrome.webview.postMessage(JSON.stringify({ id, action, data }));
+      } else {
+        reject(new Error('WebView bridge unavailable.'));
+      }
+    });
+  }
+
+  if (window.chrome && window.chrome.webview) {
+    window.chrome.webview.addEventListener('message', ev => {
+      const msg = typeof ev.data === 'string' ? JSON.parse(ev.data) : ev.data;
+      if (msg.replyId && pending.has(msg.replyId)) {
+        const { resolve, reject } = pending.get(msg.replyId);
+        pending.delete(msg.replyId);
+        if (msg.ok) resolve(msg.data);
+        else reject(new Error(msg.error || 'Operation failed.'));
+        return;
+      }
+      if (msg.event === 'init') {
+        state.version = msg.data.version || '0.7.0';
+        state.choices = msg.data.choices || [];
+        state.staticStrips = msg.data.strips || {};
+        document.getElementById('verPill').textContent = 'v' + state.version;
+        buildCards();
+        applyState(msg.data.state || {});
+      } else if (msg.event === 'state') {
+        applyState(msg.data || {});
+      } else if (msg.event === 'busy') {
+        setBusy(!!msg.data.busy, msg.data.message);
+      } else if (msg.event === 'openBindingsEditor') {
+        openEditorModal(msg.data);
+      } else if (msg.event === 'openGallery') {
+        document.getElementById('btnAllIcons').click();
+      }
+    });
+  }
+
+  function shortLabel(label) {
+    if (label === 'Outline') return 'Outl';
+    if (label === 'Color ring') return 'Ring';
+    if (label === 'PS color') return 'Color';
+    return label;
+  }
+
+  function buildCards() {
+    const grid = document.getElementById('cardsGrid');
+    grid.innerHTML = '';
+    for (const f of FAMILIES) {
+      const card = document.createElement('div');
+      card.className = 'pack-card';
+      card.dataset.family = f.family;
+
+      const familyChoices = state.choices.filter(c => c.family === f.family);
+      if (familyChoices.length && !familyChoices.some(c => c.id === state.selectedPack[f.family])) {
+        state.selectedPack[f.family] = familyChoices[0].id;
+      }
+
+      let variantsHtml = '';
+      if (f.family === 'Keyboard') {
+        variantsHtml = `<span class="kb-tagline">PC INPUT · KENNEY KEYCAPS</span>`;
+      } else {
+        variantsHtml = familyChoices.map(c =>
+          `<button class="variant-btn" data-family="${f.family}" data-pack="${c.id}">${shortLabel(c.label)}</button>`
+        ).join('');
+      }
+
+      card.innerHTML = `
+        <div class="card-head">
+          <div class="card-title">${f.title}</div>
+          <span class="installed-dot">ACTIVE</span>
+        </div>
+        <div class="variants">${variantsHtml}</div>
+        <div>
+          <div class="strip-label">FACE BUTTONS / SHOULDERS</div>
+          <div class="strip-tray"><img id="strip-${f.family}-face" alt=""></div>
+        </div>
+        <div>
+          <div class="strip-label" id="caption-${f.family}">${f.family === 'Keyboard' ? 'KEYS USED BY ENGINE' : 'TRIGGERS / STICKS / MENU'}</div>
+          <div class="strip-tray"><img id="strip-${f.family}-controls" alt=""></div>
+        </div>
+        <button class="install-btn ${f.btnClass}" id="install-${f.family}" disabled>${f.installText}</button>
+      `;
+      grid.appendChild(card);
+
+      card.querySelectorAll('.variant-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.selectedPack[btn.dataset.family] = btn.dataset.pack;
+          renderCards();
+        });
+      });
+      card.querySelector(`#install-${f.family}`).addEventListener('click', () => {
+        callHost('apply', { style: f.family, pack: state.selectedPack[f.family] }).catch(showError);
+      });
+    }
+    renderCards();
+  }
+
+  function stripSrc(packId, stripName) {
+    const kp = state.keyboardProfile;
+    if (kp && (packId === 'keyboard-auto' || (packId === 'keyboard-pc' && kp.enhanced))) {
+      if (kp[stripName]) return 'data:image/png;base64,' + kp[stripName];
+    }
+    const key = packId + '-' + stripName;
+    return state.staticStrips[key] ? 'data:image/png;base64,' + state.staticStrips[key] : '';
+  }
+
+  function renderCards() {
+    const kp = state.keyboardProfile;
+    const kbEnhanced = !!(kp && kp.enhanced);
+
+    for (const f of FAMILIES) {
+      const card = document.querySelector(`.pack-card[data-family="${f.family}"]`);
+      if (!card) continue;
+      const packId = state.selectedPack[f.family];
+      const isActive = state.installed && state.installedStyle === f.family;
+      card.classList.toggle('active-installed', isActive);
+
+      card.querySelectorAll('.variant-btn').forEach(btn => {
+        const sel = btn.dataset.pack === packId;
+        btn.className = 'variant-btn' + (sel ? ` selected accent-${f.accent}` : '');
+        btn.disabled = state.busy;
+      });
+
+      const faceImg = document.getElementById(`strip-${f.family}-face`);
+      const ctrlImg = document.getElementById(`strip-${f.family}-controls`);
+      if (faceImg) faceImg.src = stripSrc(packId, 'face');
+      if (ctrlImg) ctrlImg.src = stripSrc(packId, 'controls');
+
+      const installBtn = document.getElementById(`install-${f.family}`);
+      const matches = f.family !== 'Keyboard' || kbEnhanced;
+      if (installBtn) installBtn.disabled = state.busy || !state.supported || !matches;
+
+      if (f.family === 'Keyboard') {
+        const cap = document.getElementById('caption-Keyboard');
+        if (cap) {
+          cap.textContent = matches ? 'PC KEYS / MOUSE · MATCHES BINDINGS' : 'PC NEEDS COMPATIBLE ENGINE';
+          cap.classList.toggle('warn', !matches);
+        }
+      }
+    }
+  }
+
+  function renderDrawer() {
+    const body = document.getElementById('drawerBody');
+    const kp = state.keyboardProfile;
+    if (!kp) {
+      body.innerHTML = `<div class="drawer-source">Select a compatible Larp or Darner engine to read its keyboard/mouse bindings.</div>`;
+      return;
+    }
+    if (!kp.enhanced) {
+      body.innerHTML = `<div class="drawer-source">This engine does not support PC keyboard/mouse input (or bindings.ini is missing). Select a compatible Larp or Darner engine to use this pack.</div>`;
+      return;
+    }
+    const rows = kp.rows || {};
+    const tiles = Object.entries(rows).map(([k, v]) =>
+      `<div class="binding-tile"><div class="k">${esc(k)}</div><div class="v" title="${esc(String(v))}">${esc(String(v))}</div></div>`
+    ).join('');
+    body.innerHTML = `<div class="drawer-source">${esc(kp.mode || 'PC')} profile · ${esc(kp.source || '')}</div><div class="binding-grid">${tiles}</div>`;
+  }
+
+  function applyState(s) {
+    Object.assign(state, s);
+    const select = document.getElementById('engineSelect');
+    if (Array.isArray(state.engines) && state.engines.length > 0) {
+      select.innerHTML = state.engines.map(e => `<option value="${esc(e)}">${esc(e)}</option>`).join('');
+      select.value = state.selectedEngine || state.engines[0];
+      select.disabled = state.busy;
+    } else {
+      select.innerHTML = `<option value="">Choose your GTA VI folder or select larp.exe / darner.exe…</option>`;
+      select.disabled = true;
+    }
+
+    document.getElementById('folderText').textContent = state.folder || 'No folder selected yet';
+
+    const badge = document.getElementById('badge');
+    badge.textContent = state.installed ? `Icons installed (${state.installedStyle || 'Active'})` : 'Original icons';
+    badge.classList.toggle('installed', !!state.installed);
+
+    const det = document.getElementById('detectedText');
+    if (state.selectedEngine) {
+      if (state.supported) {
+        const kind = state.engineKind === 'darner' ? 'Darner' : 'Larp';
+        det.textContent = `${kind} · Supported game verified ✓`;
+        det.className = 'detected-text ok';
+      } else {
+        det.textContent = 'Unsupported or missing game build';
+        det.className = 'detected-text warn';
+      }
+    } else {
+      det.textContent = 'Choose your GTA VI folder or existing Larp / Darner installation.';
+      det.className = 'detected-text';
+    }
+
+    if (typeof s.message === 'string' && s.message.length > 0) {
+      setStatus(s.message, !!s.isError);
+    }
+
+    const schema = state.keyboardProfile ? state.keyboardProfile.inputSchema : '';
+    document.getElementById('btnRestore').disabled = state.busy || !state.installed;
+    document.getElementById('btnLaunch').disabled = state.busy || !state.installed || !state.launcherExists;
+    document.getElementById('btnEditBindings').disabled = state.busy || !state.supported || !(schema === 'native-bindings' || schema === 'darner-bindings');
+    document.getElementById('btnCheck').disabled = state.busy || !state.selectedEngine;
+    document.getElementById('btnBrowse').disabled = state.busy;
+    document.getElementById('btnSelectExe').disabled = state.busy;
+
+    renderCards();
+    renderDrawer();
+  }
+
+  function setBusy(busy, message) {
+    state.busy = busy;
+    document.getElementById('progressWrap').classList.toggle('active', busy);
+    if (message) setStatus(message, false);
+    applyState({});
+  }
+
+  function setStatus(text, isError) {
+    const box = document.getElementById('statusBox');
+    box.textContent = text;
+    box.classList.toggle('error', !!isError);
+  }
+
+  function showError(err) {
+    setStatus(err && err.message ? err.message : String(err), true);
+  }
+
+  function esc(str) {
+    return String(str).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+
+  // Modals
+  function openModal(id) { document.getElementById(id).classList.add('open'); }
+  function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+  document.querySelectorAll('[data-close]').forEach(btn => btn.addEventListener('click', () => closeModal(btn.dataset.close)));
+
+  let galleryCache = [];
+
+  function renderGallery() {
+    document.getElementById('galleryList').innerHTML = galleryCache.map(g => `
+      <div class="gallery-section">
+        <div class="gallery-section-head">
+          <div>
+            <span class="gallery-section-title">${esc(g.family === 'Keyboard' ? 'Keyboard + Mouse' : g.family)} — ${esc(g.label)}</span>
+            <span class="gallery-section-meta" style="margin-left:6px;">${g.iconCount || 38} icons</span>
+          </div>
+          <button class="btn-sm" data-pick-family="${esc(g.family)}" data-pick-pack="${esc(g.id)}">Use Style</button>
+        </div>
+        <img class="gallery-img" src="data:image/png;base64,${g.all}" alt="${esc(g.family)} ${esc(g.label)}">
+      </div>
+    `).join('');
+    document.querySelectorAll('[data-pick-pack]').forEach(btn => {
+      btn.onclick = () => {
+        state.selectedPack[btn.dataset.pickFamily] = btn.dataset.pickPack;
+        renderCards();
+        closeModal('galleryModal');
+      };
+    });
+  }
+
+  function openEditorModal(data) {
+    state.editor = data;
+    document.getElementById('editorTitle').textContent =
+      data.schema === 'darner-bindings' ? 'Edit Darner keyboard / mouse bindings' : 'Edit native Larp keyboard / mouse bindings';
+    document.getElementById('editorHelp').innerHTML =
+      `Edit <strong>Keys / Value</strong>, then click <strong>Save + Update Icons</strong> to update the config and regenerate matching artwork.<br>` +
+      `<code>Mouse1</code>/<code>Mouse2</code> = left/right · <code>Mouse3</code> = wheel click · <code>Mouse4</code>/<code>Mouse5</code> = side buttons · <code>WheelUp</code>/<code>WheelDown</code> = scroll.<br>` +
+      `Use commas for alternatives (e.g. <code>Tab, Mouse4</code>). File: <code>${esc(data.file || '')}</code>`;
+    const tbody = document.getElementById('editorRows');
+    tbody.innerHTML = (data.rows || []).map(r =>
+      `<tr><td class="key-col">${esc(r.key)}</td><td><input type="text" data-line="${r.line}" value="${esc(r.value)}"></td></tr>`
+    ).join('');
+    const msg = document.getElementById('editorMsg');
+    msg.textContent = 'The game must be closed before saving. Your original bindings are backed up automatically.';
+    msg.classList.remove('error');
+    openModal('editorModal');
+  }
+
+  document.getElementById('btnEditorClose').onclick = () => closeModal('editorModal');
+  document.getElementById('btnEditorCancel').onclick = () => closeModal('editorModal');
+  document.getElementById('btnEditorSave').onclick = async () => {
+    if (!state.editor) return;
+    const msg = document.getElementById('editorMsg');
+    const saveBtn = document.getElementById('btnEditorSave');
+    const edits = Array.from(document.querySelectorAll('#editorRows input')).map(inp => ({
+      line: parseInt(inp.dataset.line, 10),
+      value: inp.value.trim()
+    }));
+    saveBtn.disabled = true;
+    msg.classList.remove('error');
+    msg.textContent = 'Validating, saving bindings and regenerating matching icons…';
+    try {
+      await callHost('saveBindings', { expectedHash: state.editor.expectedHash, edits });
+      closeModal('editorModal');
+    } catch (err) {
+      msg.classList.add('error');
+      msg.textContent = err.message || String(err);
+    } finally {
+      saveBtn.disabled = false;
+    }
+  };
+
+  // Wire controls
+  document.getElementById('btnBrowse').onclick = () => callHost('browseFolder').catch(showError);
+  document.getElementById('btnSelectExe').onclick = () => callHost('selectEngine').catch(showError);
+  document.getElementById('engineSelect').onchange = e => callHost('chooseEngine', { engine: e.target.value }).catch(showError);
+  document.getElementById('btnCheck').onclick = () => callHost('inspect').catch(showError);
+  document.getElementById('btnRestore').onclick = () => openModal('confirmModal');
+  document.getElementById('btnConfirmRestore').onclick = () => {
+    closeModal('confirmModal');
+    callHost('remove').catch(showError);
+  };
+  document.getElementById('btnLaunch').onclick = () => callHost('launch').catch(showError);
+  document.getElementById('btnEditBindings').onclick = () => callHost('openBindings').then(openEditorModal).catch(showError);
+
+  document.getElementById('btnDrawer').onclick = () => {
+    state.drawerOpen = !state.drawerOpen;
+    document.getElementById('btnDrawer').classList.toggle('open', state.drawerOpen);
+    document.getElementById('drawerBody').classList.toggle('open', state.drawerOpen);
+  };
+
+  document.getElementById('btnAllIcons').onclick = async () => {
+    document.getElementById('galleryList').innerHTML = '<div style="color:var(--muted);padding:12px;">Loading all icon packs…</div>';
+    openModal('galleryModal');
+    try {
+      const res = await callHost('getAllGalleries');
+      galleryCache = res.galleries || [];
+      renderGallery();
+    } catch (e) { showError(e); }
+  };
+  document.getElementById('btnHelp').onclick = () => {
+    document.getElementById('infoTitle').textContent = 'Install your icon pack';
+    document.getElementById('infoBody').textContent =
+      '1. Choose your GTA VI folder or Larp / Darner installation.\n' +
+      '2. Select an icon style on any card and click Install.\n' +
+      '3. Restart the game using your usual launcher.\n\n' +
+      'Restore Original removes the mod and restores your original DXGI / Menyoo DLL exactly while keeping your edited bindings.\n\n' +
+      'Keyboard + Mouse reads Darner bindings.ini, native Larp bindings.ini or Enhanced Larp controls.ini and shows PC key/mouse icons matched to your bindings. Use Launch Game to start in keyboard/mouse mode.\n\n' +
+      'Game archives, saves and shader caches remain in their existing locations. Close the game before installing, saving bindings or restoring.';
+    openModal('infoModal');
+  };
+  document.getElementById('btnCredits').onclick = () => {
+    document.getElementById('infoTitle').textContent = 'Credits';
+    document.getElementById('infoBody').textContent =
+      'Interface adapted from the UFC Controller Icons Mod with GTA VI Vice branding.\n\n' +
+      'Artwork: Kenney Input Prompts, CC0 (kenney.nl/assets/input-prompts).\n\n' +
+      'GFx replacement renderer adapted from gamingwithhomie/larp and Darner (GPL-3.0-or-later).\n\n' +
+      'WebView2 host: Microsoft.Web.WebView2 (BSD-3-Clause).\n\n' +
+      'Installer source and full mod source are included in the portable folder and Source ZIP.';
+    openModal('infoModal');
+  };
+
+  callHost('ready').catch(() => {});
+})();
+</script>
+</body>
+</html>

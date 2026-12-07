@@ -1,0 +1,20 @@
+[package]
+name = "larp-button-icons"
+version = "0.3.0"
+edition = "2024"
+license = "GPL-3.0-or-later"
+
+[lib]
+name = "dxgi"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+thiserror = "2"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["fmt"] }
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Graphics_Gdi", "Win32_System_LibraryLoader", "Win32_System_Memory", "Win32_System_Threading", "Win32_System_ProcessStatus", "Win32_Security", "Win32_System_SystemInformation"] }
+
+[profile.release]
+opt-level = 2
+panic = "abort"
+strip = "debuginfo"

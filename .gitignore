@@ -1,0 +1,17 @@
+# Build, runtime extraction, and local test outputs
+installer-resources/
+release-*/
+dist*/
+.source-ui/
+installer-tests/
+keyboard-tests/
+native/target/
+GTA_VI_Button_Icons_Installer.exe
+gta-icons-selection.json
+*.log
+VALIDATION.json
+KEYBOARD-VALIDATION.json
+INSTALLED-VERIFICATION.json
+
+Verify-Installed-Icons.ps1
+reference/

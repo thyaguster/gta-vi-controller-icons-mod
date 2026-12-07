@@ -1,0 +1,85 @@
+﻿# GTA VI Controller Icons Mod
+
+A standalone Windows installer and DXGI artwork-replacement mod for **GTA VI (Xbox Series 1.0.2.1)** on **Larp** and **Darner** — with **Xbox**, **PlayStation**, **Nintendo Switch**, and **Keyboard + Mouse** button icons.
+
+---
+
+## Quick Installation Guide
+
+1. **Download** `GTA_VI_Button_Icons_Installer.exe` from the [Latest Release](https://github.com/thyaguster/gta-vi-controller-icons-mod/releases/latest) and place it in any writable folder.
+2. **Close the game** if it is running, then launch `GTA_VI_Button_Icons_Installer.exe`.
+3. Click **Browse Folder…** and pick your GTA VI game folder (or your Larp / Darner folder — active engines including Darner's `Engine/current.json` are detected automatically, or use **Select engine…** to pick any `larp*.exe` / `darner*.exe`).
+4. Pick your preferred style (**Xbox**, **PlayStation**, **Switch**, or **Keyboard + Mouse**) and click **Install**.
+5. **Start the game** using your usual launcher (or click **Launch Game** to launch directly in Keyboard + Mouse mode).
+
+> **Need to undo?** Close the game and click **Restore Original** — your original DXGI / Menyoo DLL is restored byte-for-byte while keeping your saves, caches, and edited bindings intact.
+
+---
+
+## Screenshots
+
+### Main Installer (WebView2 · GTA VI Vice Theme)
+![GTA VI Controller Icons Mod — Main Installer](docs/installer-main.png)
+
+### All Icons Comparison Grid
+![All Available GTA VI Button Icons](docs/all-icons.png)
+
+### Keyboard & Mouse Bindings Editor (Darner & Native Larp)
+![Bindings Editor](docs/bindings-editor.png)
+
+---
+
+## Included Icon Packs
+
+| Pack | Styles |
+| --- | --- |
+| **Xbox** | White, Outline, Color, Color Ring |
+| **PlayStation** | White, Outline, PS Color |
+| **Switch (Kenney)** | Solid, Outline (physical B/A/Y/X layout) |
+| **Keyboard + Mouse** | Dynamically generated from Darner `bindings.ini`, native Larp `bindings.ini`, or Enhanced Larp `controls.ini` |
+
+Each pack replaces **38 in-game GTA VI button & stick prompts** via a lightweight native DXGI proxy (`button-icons-dxgi.dll`). Existing DXGI mods (such as **Menyoo**) are automatically backed up and chained — never overwritten.
+
+---
+
+## Supported Engines & Keyboard/Mouse Bindings
+
+- **Darner** (`darner.exe`, including `Engine/current.json` & shared `launcher-data` layouts):
+  - Reads and edits `bindings.ini` using Darner's exact schema (`Sensitivity`, `DriverHandbrake`, 14 buttons, 10 axes, `Mouse1`–`Mouse5`, `WheelUp`/`WheelDown`).
+  - Launches via `darner play` with `--set DARNER_PROMPTS=xbox`, `--set DARNER_MNK=1`, and `--set DARNER_MNK_BINDINGS=<path>` so F1 settings, saves, and shader caches are preserved.
+- **Native Larp / CNF** (`larp.exe`, `larp-menyoo.exe`):
+  - Reads and edits `bindings.ini` (`LARP_MNK_BINDINGS`), including `Sprint` / `SprintMode`.
+- **Enhanced Larp**:
+  - Reads `controls.ini` (`LARP_CONTROLS_INI`) and generates matching key/mouse prompts.
+- **Bindings Editor (`Edit Bindings…`)**:
+  - Validates edits against the selected engine's exact schema, backs up the original `bindings.ini`, saves the updated config and regenerated artwork atomically, rejects concurrent external edits, and rolls back on write failure.
+  - Middle click (`Mouse3`), side buttons (`Mouse4`/`Mouse5`), and scroll wheel (`WheelUp`/`WheelDown`) each have distinct artwork; unbound buttons are never invented.
+
+---
+
+## Run or Build From Source
+
+No Python, Rust, or .NET SDK is required to run the source installer on Windows:
+
+1. Extract the **Source** ZIP (or clone this repo).
+2. Double-click **`Install-Button-Icons.cmd`** — it compiles the WebView2 installer using Windows' built-in `.NET Framework 4.x` C# compiler (`csc.exe`) and opens it.
+3. To build the standalone EXE manually:
+   ```powershell
+   .\Build.ps1 -OutDir .\dist
+   ```
+4. To run the automated test suite:
+   ```powershell
+   .\Test.ps1
+   .\Test-Keyboards.ps1
+   .\Test-DarnerBindings.ps1
+   ```
+
+---
+
+## Credits & Licenses
+
+- **Installer & Keyboard Art Generator**: MIT License (see [LICENSE](LICENSE))
+- **Native GFx Replacement Renderer (`native/`)**: Adapted from `gamingwithhomie/larp` and `Darner`, licensed under GPL-3.0-or-later (see [COPYING-GPL-3.0.txt](COPYING-GPL-3.0.txt))
+- **Button Artwork**: Kenney Input Prompts, CC0 (`kenney.nl/assets/input-prompts`)
+- **WebView2 Host**: Microsoft Edge WebView2 SDK, BSD-3-Clause (see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md))
+- No game assets, game executables, or emulators are included.
