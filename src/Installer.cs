@@ -77,33 +77,8 @@ namespace LarpButtonIcons {
             foreach(var name in new[]{"Configure-Button-Icons.ps1","Run-Larp-With-Icons.ps1","README.md","button-icons-dxgi.dll","payload-manifest.json","KeyboardArt.dll","keyboard-source.zip","COPYING-GPL-3.0.txt","THIRD-PARTY-NOTICES.md","native-source.zip","art-packs.zip","ui.html","WebView2Loader.dll","Microsoft.Web.WebView2.Core.dll","Microsoft.Web.WebView2.WinForms.dll"})if(!File.Exists(Path.Combine(root,name)))throw new InvalidDataException("Installer resource missing: "+name);
             return root;
         }
-        public static string Quote(string value){
-            var b=new StringBuilder("\"");int slashes=0;
-            foreach(char c in value){if(c=='\\'){slashes++;continue;}if(c=='\"'){b.Append('\\',slashes*2+1);b.Append(c);}else{b.Append('\\',slashes);b.Append(c);}slashes=0;}
-            b.Append('\\',slashes*2);b.Append('"');return b.ToString();
-        }
         public static Dictionary<string,object> Run(string action,string engine,string root,string game,string style,string console,string artPack="",string bindingsDraft="",string expectedHash=""){
-            var parts=new List<string>{"-STA","-NoProfile","-ExecutionPolicy","Bypass","-File",Path.Combine(Resources,"Configure-Button-Icons.ps1"),"-Action",action,"-EngineExe",engine,"-Style",style,"-ConsoleProfile",console};
-            // Windows PowerShell -File drops empty quoted native arguments.
-            // Omit optional parameters to allow backend path inference.
-            if(!String.IsNullOrEmpty(root)){parts.Add("-RuntimeRoot");parts.Add(root);}
-            if(!String.IsNullOrEmpty(game)){parts.Add("-GameExe");parts.Add(game);}
-            if(!String.IsNullOrEmpty(artPack)){parts.Add("-ArtPack");parts.Add(artPack);}
-            if(!String.IsNullOrEmpty(bindingsDraft)){parts.Add("-BindingsDraft");parts.Add(bindingsDraft);parts.Add("-ExpectedBindingsHash");parts.Add(expectedHash);}
-            var text=new StringBuilder();foreach(var part in parts){if(text.Length>0)text.Append(' ');text.Append(Quote(part));}
-            var psHome=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System),"WindowsPowerShell","v1.0");
-            var start=new ProcessStartInfo(Path.Combine(psHome,"powershell.exe"),text.ToString()){UseShellExecute=false,CreateNoWindow=true,RedirectStandardOutput=true,RedirectStandardError=true,StandardOutputEncoding=Encoding.UTF8};
-            // A GUI started from PowerShell 7 can inherit incompatible module
-            // paths. Use Windows PowerShell's own built-in modules explicitly.
-            start.EnvironmentVariables["PSModulePath"]=Path.Combine(psHome,"Modules");
-            using(var process=Process.Start(start)){
-                var error=process.StandardError.ReadToEndAsync();string output=process.StandardOutput.ReadToEnd();process.WaitForExit();string err=error.Result;
-                Dictionary<string,object> result;
-                try{result=new JavaScriptSerializer().Deserialize<Dictionary<string,object>>(output.Trim());}
-                catch{throw new InvalidOperationException("Could not read installer result. "+err+" "+output);}
-                if(process.ExitCode!=0 || !result.ContainsKey("ok") || !(bool)result["ok"])throw new InvalidOperationException(Convert.ToString(result["message"]));
-                return result;
-            }
+            return Backend.Execute(Resources,action,engine,root,game,style,console,artPack,bindingsDraft,expectedHash);
         }
     }
     sealed class UiButton:Button {

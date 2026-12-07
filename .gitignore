@@ -23,3 +23,7 @@ tests/chain-fixture.dll
 ci-dist/
 ci-release/
 ci-work/
+src/bin/
+src/obj/
+obj-kb/
+obj-installer/

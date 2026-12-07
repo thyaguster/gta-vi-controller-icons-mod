@@ -3,45 +3,42 @@ $ErrorActionPreference='Stop'
 foreach($name in @('button-icons-dxgi.dll','payload-manifest.json')){if(-not(Test-Path -LiteralPath (Join-Path $PSScriptRoot "payload\$name"))){throw 'Run Build-Native.ps1 first, or use the complete source package with its verified payload.'}}
 Add-Type -AssemblyName System.IO.Compression
 Add-Type -AssemblyName System.IO.Compression.FileSystem
-$wvDir=Join-Path $PSScriptRoot 'payload\webview2'
-$wvNeeded=@('WebView2Loader.dll','Microsoft.Web.WebView2.Core.dll','Microsoft.Web.WebView2.WinForms.dll')
-if(($wvNeeded | Where-Object {-not(Test-Path -LiteralPath (Join-Path $wvDir $_))}).Count -gt 0){
-    New-Item -ItemType Directory -Path $wvDir -Force | Out-Null
-    $nupkg=Join-Path ([IO.Path]::GetTempPath()) 'microsoft.web.webview2.1.0.2903.40.nupkg'
-    if(-not(Test-Path -LiteralPath $nupkg)){
-        [Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12
-        Invoke-WebRequest -UseBasicParsing -Uri 'https://www.nuget.org/api/v2/package/Microsoft.Web.WebView2/1.0.2903.40' -OutFile $nupkg
-    }
-    $pkg=[IO.Compression.ZipFile]::OpenRead($nupkg)
-    try{
-        $map=@{
-            'runtimes/win-x64/native/WebView2Loader.dll'='WebView2Loader.dll'
-            'lib/net462/Microsoft.Web.WebView2.Core.dll'='Microsoft.Web.WebView2.Core.dll'
-            'lib/net462/Microsoft.Web.WebView2.WinForms.dll'='Microsoft.Web.WebView2.WinForms.dll'
-        }
-        foreach($k in $map.Keys){
-            $entry=$pkg.GetEntry($k)
-            if(-not $entry){throw "Missing WebView2 entry: $k"}
-            [IO.Compression.ZipFileExtensions]::ExtractToFile($entry,(Join-Path $wvDir $map[$k]),$true)
-        }
-    }finally{$pkg.Dispose()}
-}
 $OutDir=[IO.Path]::GetFullPath($OutDir)
 New-Item -ItemType Directory -Path $OutDir -Force | Out-Null
-$compiler=Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
-$keyboardLibrary=Join-Path $PSScriptRoot 'payload\KeyboardArt.dll'
-& $compiler /nologo /target:library /platform:x64 /optimize+ /warnaserror+ /reference:System.Drawing.dll /reference:System.Core.dll /reference:System.IO.Compression.dll /reference:System.IO.Compression.FileSystem.dll "/out:$keyboardLibrary" (Join-Path $PSScriptRoot 'src\KeyboardArt.cs')
+
+$dotnet=Get-Command dotnet -ErrorAction SilentlyContinue
+if(-not $dotnet){throw '.NET SDK (dotnet) is required to build from source.'}
+
+# 1. Build KeyboardArt.dll via SDK-style .csproj
+$kbOut=Join-Path $OutDir 'obj-kb'
+& dotnet build (Join-Path $PSScriptRoot 'src\KeyboardArt.csproj') -c Release -o $kbOut --nologo -v minimal
 if($LASTEXITCODE -ne 0){throw 'Keyboard binding/art generator compilation failed.'}
+$keyboardLibrary=Join-Path $PSScriptRoot 'payload\KeyboardArt.dll'
+Copy-Item -LiteralPath (Join-Path $kbOut 'KeyboardArt.dll') -Destination $keyboardLibrary -Force
+
+# 2. Generate keyboard presets into assets/art-packs.zip
 & powershell.exe -STA -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'Prepare-Keyboards.ps1') -Library $keyboardLibrary
 if($LASTEXITCODE -ne 0){throw 'Keyboard preset generation failed.'}
+
+# 3. Restore WebView2 NuGet package via Installer.csproj and copy its signed DLLs into payload\webview2
+& dotnet restore (Join-Path $PSScriptRoot 'src\Installer.csproj') --nologo -v minimal
+if($LASTEXITCODE -ne 0){throw 'Installer NuGet restore failed.'}
+$nugetRoot=if($env:NUGET_PACKAGES){$env:NUGET_PACKAGES}else{Join-Path $env:USERPROFILE '.nuget\packages'}
+$wvPkg=Join-Path $nugetRoot 'microsoft.web.webview2\1.0.2903.40'
+$wvDir=Join-Path $PSScriptRoot 'payload\webview2'
+New-Item -ItemType Directory -Path $wvDir -Force | Out-Null
+Copy-Item -LiteralPath (Join-Path $wvPkg 'runtimes\win-x64\native\WebView2Loader.dll') -Destination (Join-Path $wvDir 'WebView2Loader.dll') -Force
+Copy-Item -LiteralPath (Join-Path $wvPkg 'lib\net462\Microsoft.Web.WebView2.Core.dll') -Destination (Join-Path $wvDir 'Microsoft.Web.WebView2.Core.dll') -Force
+Copy-Item -LiteralPath (Join-Path $wvPkg 'lib\net462\Microsoft.Web.WebView2.WinForms.dll') -Destination (Join-Path $wvDir 'Microsoft.Web.WebView2.WinForms.dll') -Force
+
 # Windows PowerShell reads UTF-8 scripts reliably when a BOM is present.
 foreach($name in @('Configure-Button-Icons.ps1','Run-Larp-With-Icons.ps1')){
     $path=Join-Path $PSScriptRoot $name
     [IO.File]::WriteAllText($path,[IO.File]::ReadAllText($path),[Text.UTF8Encoding]::new($true))
 }
+
+# 4. Pack payload.zip (embedded resource for standalone EXE)
 $payload=Join-Path $OutDir 'payload.zip'
-# The standalone EXE carries corresponding mod source and license notices,
-# available in its portable extracted resources as well as the Source ZIP.
 $sourceZip=Join-Path $OutDir 'native-source.zip'
 if(Test-Path -LiteralPath $sourceZip){Remove-Item -LiteralPath $sourceZip}
 $sourceStream=[IO.File]::Create($sourceZip)
@@ -54,6 +51,7 @@ try{
         foreach($name in $sourceNames){[IO.Compression.ZipFileExtensions]::CreateEntryFromFile($archive,(Join-Path $PSScriptRoot $name),$name.Replace('\','/')) | Out-Null}
     }finally{$archive.Dispose()}
 }finally{$sourceStream.Dispose()}
+
 $stream=[IO.File]::Create($payload)
 try{
     $zip=[IO.Compression.ZipArchive]::new($stream,[IO.Compression.ZipArchiveMode]::Create,$true)
@@ -64,16 +62,15 @@ try{
         [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip,(Join-Path $PSScriptRoot 'assets\kenney-input-prompts.zip'),'keyboard-source.zip') | Out-Null
         [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip,$sourceZip,'native-source.zip') | Out-Null
         [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip,(Join-Path $PSScriptRoot 'src\ui.html'),'ui.html') | Out-Null
-        foreach($wv in @('WebView2Loader.dll','Microsoft.Web.WebView2.Core.dll','Microsoft.Web.WebView2.WinForms.dll')){[IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip,(Join-Path $PSScriptRoot "payload\webview2\$wv"),$wv) | Out-Null}
+        foreach($wv in @('WebView2Loader.dll','Microsoft.Web.WebView2.Core.dll','Microsoft.Web.WebView2.WinForms.dll')){[IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip,(Join-Path $wvDir $wv),$wv) | Out-Null}
     }finally{$zip.Dispose()}
 }finally{$stream.Dispose()}
-$compiler=Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
-if(-not(Test-Path -LiteralPath $compiler)){throw 'Windows .NET Framework C# compiler not found.'}
-$output=Join-Path $OutDir 'GTA_VI_Button_Icons_Installer.exe'
-$iconArg=if(Test-Path -LiteralPath (Join-Path $PSScriptRoot 'installer-resources\app.ico')){"/win32icon:$(Join-Path $PSScriptRoot 'installer-resources\app.ico')"}else{$null}
-$cscArgs=@('/nologo','/codepage:65001','/target:winexe','/platform:x64','/optimize+','/warn:4','/warnaserror+',"/out:$output","/win32manifest:$(Join-Path $PSScriptRoot 'src\app.manifest')")
-if($iconArg){$cscArgs+=$iconArg}
-$cscArgs+=@('/reference:System.Windows.Forms.dll','/reference:System.Drawing.dll','/reference:System.Core.dll','/reference:System.Web.Extensions.dll','/reference:System.IO.Compression.dll','/reference:System.IO.Compression.FileSystem.dll',"/resource:$payload,payload.zip","/reference:$(Join-Path $PSScriptRoot 'payload\webview2\Microsoft.Web.WebView2.Core.dll')","/reference:$(Join-Path $PSScriptRoot 'payload\webview2\Microsoft.Web.WebView2.WinForms.dll')",(Join-Path $PSScriptRoot 'src\Installer.cs'),(Join-Path $PSScriptRoot 'src\IconsForm.cs'),(Join-Path $PSScriptRoot 'src\WebViewForm.cs'),(Join-Path $PSScriptRoot 'src\BindingsEditor.cs'),(Join-Path $PSScriptRoot 'src\AssemblyInfo.cs'))
-& $compiler @cscArgs
+
+# 5. Build GTA_VI_Button_Icons_Installer.exe via SDK-style .csproj (modern Roslyn compiler)
+$instOut=Join-Path $OutDir 'obj-installer'
+& dotnet build (Join-Path $PSScriptRoot 'src\Installer.csproj') -c Release -o $instOut --no-restore "/p:PayloadZipPath=$payload" --nologo -v minimal
 if($LASTEXITCODE -ne 0){throw 'Installer compilation failed.'}
+$output=Join-Path $OutDir 'GTA_VI_Button_Icons_Installer.exe'
+Copy-Item -LiteralPath (Join-Path $instOut 'GTA_VI_Button_Icons_Installer.exe') -Destination $output -Force
+Remove-Item -LiteralPath $kbOut,$instOut,$payload,$sourceZip -Recurse -Force -ErrorAction SilentlyContinue
 Get-Item -LiteralPath $output | Select-Object FullName,Length
