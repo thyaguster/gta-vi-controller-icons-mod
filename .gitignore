@@ -17,3 +17,9 @@ Verify-Installed-Icons.ps1
 reference/
 
 prints/
+payload/*.dll
+payload/webview2/
+tests/chain-fixture.dll
+ci-dist/
+ci-release/
+ci-work/

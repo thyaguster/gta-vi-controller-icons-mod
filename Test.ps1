@@ -228,3 +228,4 @@ $payloadFile=Join-Path $source 'payload\button-icons-dxgi.dll';[IO.File]::Append
 foreach($name in $unchanged.Keys){if((Get-FileHash -LiteralPath (Join-Path $runtime $name)).Hash -ne $unchanged[$name]){throw "Unrelated file changed: $name"}};$checks.Add('Engine, archives, saves, caches, controls and original launchers unchanged')
 @{passed=$true;checks=$checks;fixtureRoot=$root} | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $PSScriptRoot 'VALIDATION.json') -Encoding UTF8
 $checks | ForEach-Object {"PASS: $_"}
+exit 0

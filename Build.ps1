@@ -3,6 +3,29 @@ $ErrorActionPreference='Stop'
 foreach($name in @('button-icons-dxgi.dll','payload-manifest.json')){if(-not(Test-Path -LiteralPath (Join-Path $PSScriptRoot "payload\$name"))){throw 'Run Build-Native.ps1 first, or use the complete source package with its verified payload.'}}
 Add-Type -AssemblyName System.IO.Compression
 Add-Type -AssemblyName System.IO.Compression.FileSystem
+$wvDir=Join-Path $PSScriptRoot 'payload\webview2'
+$wvNeeded=@('WebView2Loader.dll','Microsoft.Web.WebView2.Core.dll','Microsoft.Web.WebView2.WinForms.dll')
+if(($wvNeeded | Where-Object {-not(Test-Path -LiteralPath (Join-Path $wvDir $_))}).Count -gt 0){
+    New-Item -ItemType Directory -Path $wvDir -Force | Out-Null
+    $nupkg=Join-Path ([IO.Path]::GetTempPath()) 'microsoft.web.webview2.1.0.2903.40.nupkg'
+    if(-not(Test-Path -LiteralPath $nupkg)){
+        [Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12
+        Invoke-WebRequest -UseBasicParsing -Uri 'https://www.nuget.org/api/v2/package/Microsoft.Web.WebView2/1.0.2903.40' -OutFile $nupkg
+    }
+    $pkg=[IO.Compression.ZipFile]::OpenRead($nupkg)
+    try{
+        $map=@{
+            'runtimes/win-x64/native/WebView2Loader.dll'='WebView2Loader.dll'
+            'lib/net462/Microsoft.Web.WebView2.Core.dll'='Microsoft.Web.WebView2.Core.dll'
+            'lib/net462/Microsoft.Web.WebView2.WinForms.dll'='Microsoft.Web.WebView2.WinForms.dll'
+        }
+        foreach($k in $map.Keys){
+            $entry=$pkg.GetEntry($k)
+            if(-not $entry){throw "Missing WebView2 entry: $k"}
+            [IO.Compression.ZipFileExtensions]::ExtractToFile($entry,(Join-Path $wvDir $map[$k]),$true)
+        }
+    }finally{$pkg.Dispose()}
+}
 $OutDir=[IO.Path]::GetFullPath($OutDir)
 New-Item -ItemType Directory -Path $OutDir -Force | Out-Null
 $compiler=Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
