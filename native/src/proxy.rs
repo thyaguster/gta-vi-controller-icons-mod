@@ -32,7 +32,7 @@ unsafe fn image_size(module: *mut c_void) -> usize {
     if pe < 64 || pe > 0x10000 { return 0; }
     let sig = unsafe { u32::from_le_bytes([*base.add(pe), *base.add(pe + 1), *base.add(pe + 2), *base.add(pe + 3)]) };
     if sig != 0x4550 { return 0; }
-    unsafe { u32::from_le_bytes([*base.add(pe + 24 + 56), *base.add(pe + 24 + 57), *base.add(pe + 24 + 58), *base.add(pe + 24 + 59)]) } as usize
+    unsafe { u32::from_le_bytes([*base.add(pe + 24 + 56), *base.add(pe + 24 + 57), *base.add(pe + 24 + 58), *base.add(pe + 24 + 59)]) as usize }
 }
 
 extern "system" fn initialize() {
