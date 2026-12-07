@@ -380,7 +380,22 @@ namespace LarpButtonIcons {
             return state;
         }
 
-        static void CheckPaths(ModPaths p, Dictionary<string, object> state) {
+        static bool IsExternalDxgiProxy(string path) {
+            if (!File.Exists(path) || IsReparsePoint(path)) return false;
+            try {
+                byte[] raw = File.ReadAllBytes(path);
+                if (raw.Length < 256 || raw[0] != 0x4d || raw[1] != 0x5a) return false;
+                uint pe = BitConverter.ToUInt32(raw, 60);
+                if (pe < 64 || pe + 256 > raw.Length) return false;
+                if (BitConverter.ToUInt32(raw, (int)pe) != 0x4550 || BitConverter.ToUInt16(raw, (int)pe + 4) != 0x8664) return false;
+                if (BitConverter.ToUInt16(raw, (int)pe + 24) != 0x20b) return false;
+                string ascii = Encoding.ASCII.GetString(raw);
+                if (ascii.Contains("LarpButtonIconsMarker")) return false;
+                return ascii.Contains("CreateDXGIFactory1") || ascii.Contains("Menyoo");
+            } catch { return false; }
+        }
+
+        static void CheckPaths(ModPaths p, Dictionary<string, object> state, bool allowExternalDxgi = false) {
             foreach (string path in new[] { p.Base, p.Backups, p.State, p.Profile, p.Runner, p.Launcher, p.Dxgi, p.Chain, p.Config, p.Art }) {
                 if (IsReparsePoint(path)) throw new InvalidOperationException("Linked mod path is not supported: " + path);
             }
@@ -398,8 +413,10 @@ namespace LarpButtonIcons {
                 foreach (string key in new[] { "Dxgi", "Config", "Profile", "Runner", "Launcher" }) {
                     string fp = p.ByKey(key);
                     string expected = hashes.ContainsKey(key) ? Convert.ToString(hashes[key]) : "";
-                    if (!File.Exists(fp) || !string.Equals(Sha256File(fp), expected, StringComparison.OrdinalIgnoreCase))
+                    if (!File.Exists(fp) || !string.Equals(Sha256File(fp), expected, StringComparison.OrdinalIgnoreCase)) {
+                        if (key == "Dxgi" && allowExternalDxgi && IsExternalDxgiProxy(fp)) continue;
                         throw new InvalidOperationException("A managed file changed or is missing: " + fp + ". Nothing was overwritten.");
+                    }
                 }
                 string origHash = state.ContainsKey("originalDxgiHash") ? Convert.ToString(state["originalDxgiHash"]) : "";
                 if (!string.IsNullOrEmpty(origHash)) {
@@ -493,7 +510,17 @@ namespace LarpButtonIcons {
                     : "This game executable does not match the supported 1.0.2.1 build. No files have been changed.";
             }
             bool isInstalled = state != null && state.ContainsKey("installed") && state["installed"] is bool && (bool)state["installed"];
-            if (isInstalled) message += " Installed choice: " + Convert.ToString(state["style"]) + ".";
+            if (isInstalled) {
+                var stHashes = state.ContainsKey("hashes") ? state["hashes"] as Dictionary<string, object> : null;
+                string expectedDxgi = stHashes != null && stHashes.ContainsKey("Dxgi") ? Convert.ToString(stHashes["Dxgi"]) : "";
+                if (!string.IsNullOrEmpty(expectedDxgi) && File.Exists(p.Dxgi)
+                    && !string.Equals(Sha256File(p.Dxgi), expectedDxgi, StringComparison.OrdinalIgnoreCase)
+                    && IsExternalDxgiProxy(p.Dxgi)) {
+                    message += " External dxgi.dll update detected (e.g. Menyoo) — click Install to re-chain it with your button icons.";
+                } else {
+                    message += " Installed choice: " + Convert.ToString(state["style"]) + ".";
+                }
+            }
 
             Dictionary<string, object> darnerSettings = null;
             string inputModeSummary, inputModeWarning = "";
@@ -539,7 +566,7 @@ namespace LarpButtonIcons {
             EnsureClosed();
             var p = GetPaths(engineExe);
             var state = ReadState(p);
-            CheckPaths(p, state);
+            CheckPaths(p, state, true);
 
             string dll = Path.Combine(resourcesDir, "button-icons-dxgi.dll");
             if (!File.Exists(dll)) dll = Path.Combine(resourcesDir, "payload", "button-icons-dxgi.dll");
@@ -557,9 +584,25 @@ namespace LarpButtonIcons {
             bool wasInstalled = state != null && state.ContainsKey("installed") && state["installed"] is bool && (bool)state["installed"];
             byte[] original = null;
             string originalHash = "", originalBackup = "";
+            bool rechainedExternal = false;
             if (wasInstalled) {
-                originalHash = state.ContainsKey("originalDxgiHash") ? Convert.ToString(state["originalDxgiHash"]) : "";
-                originalBackup = state.ContainsKey("originalBackup") ? Convert.ToString(state["originalBackup"]) : "";
+                var stHashes = state.ContainsKey("hashes") ? state["hashes"] as Dictionary<string, object> : null;
+                string expectedDxgi = stHashes != null && stHashes.ContainsKey("Dxgi") ? Convert.ToString(stHashes["Dxgi"]) : "";
+                if (!string.IsNullOrEmpty(expectedDxgi) && File.Exists(p.Dxgi)
+                    && !string.Equals(Sha256File(p.Dxgi), expectedDxgi, StringComparison.OrdinalIgnoreCase)
+                    && IsExternalDxgiProxy(p.Dxgi)) {
+                    original = File.ReadAllBytes(p.Dxgi);
+                    originalHash = Sha256Bytes(original);
+                    Directory.CreateDirectory(p.Backups);
+                    originalBackup = Path.Combine(p.Backups, "original-dxgi-" + DateTime.UtcNow.ToString("yyyyMMdd-HHmmss-fffffff") + ".dll");
+                    File.WriteAllBytes(originalBackup, original);
+                    if (!string.Equals(Sha256File(originalBackup), originalHash, StringComparison.OrdinalIgnoreCase))
+                        throw new InvalidOperationException("Updated external DXGI backup verification failed.");
+                    rechainedExternal = true;
+                } else {
+                    originalHash = state.ContainsKey("originalDxgiHash") ? Convert.ToString(state["originalDxgiHash"]) : "";
+                    originalBackup = state.ContainsKey("originalBackup") ? Convert.ToString(state["originalBackup"]) : "";
+                }
             } else if (File.Exists(p.Dxgi)) {
                 original = File.ReadAllBytes(p.Dxgi);
                 originalHash = Sha256Bytes(original);
@@ -674,6 +717,7 @@ namespace LarpButtonIcons {
                     message = "Installed PC keyboard/mouse icons matched to your bindings. Use Launch-CNF.cmd or Launch Game to start. Reapply the pack after editing " + cfgName + ".";
                 }
             }
+            if (rechainedExternal) message += " Re-chained updated external dxgi.dll (e.g. Menyoo).";
             return new Dictionary<string, object> {
                 { "ok", true }, { "supported", true }, { "installed", true }, { "engineKind", features.engineKind },
                 { "engineExe", engineExe }, { "runtimeRoot", runtimeRoot }, { "gameExe", gameExe },

@@ -1,4 +1,4 @@
-param(
+﻿param(
     [ValidateSet('Inspect','Apply','Remove','SaveBindings','RestoreInput')][string]$Action='Inspect',
     [string]$EngineExe='',[string]$RuntimeRoot='',[string]$GameExe='',
     [ValidateSet('Xbox','PlayStation','Switch','Keyboard')][string]$Style='Xbox',
@@ -252,7 +252,23 @@ function Keyboard-SourceZip {
     if(-not(Test-Path -LiteralPath $zip)){$zip=Join-Path $PSScriptRoot 'assets\kenney-input-prompts.zip'}
     return $zip
 }
-function Check-Paths($p,$state){
+function Is-ExternalDxgiProxy([string]$Path){
+    if(-not(Test-Path -LiteralPath $Path -PathType Leaf)){return $false}
+    $item=Get-Item -LiteralPath $Path -Force -ErrorAction SilentlyContinue
+    if(-not $item -or ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)){return $false}
+    try{
+        $raw=[IO.File]::ReadAllBytes($Path)
+        if($raw.Length -lt 256 -or $raw[0] -ne 0x4d -or $raw[1] -ne 0x5a){return $false}
+        $pe=[BitConverter]::ToUInt32($raw,60)
+        if($pe -lt 64 -or $pe+256 -gt $raw.Length){return $false}
+        if([BitConverter]::ToUInt32($raw,[int]$pe) -ne 0x4550 -or [BitConverter]::ToUInt16($raw,[int]$pe+4) -ne 0x8664){return $false}
+        if([BitConverter]::ToUInt16($raw,[int]$pe+24) -ne 0x20b){return $false}
+        $ascii=[Text.Encoding]::ASCII.GetString($raw)
+        if($ascii.Contains('LarpButtonIconsMarker')){return $false}
+        return ($ascii.Contains('CreateDXGIFactory1') -or $ascii.Contains('Menyoo'))
+    }catch{return $false}
+}
+function Check-Paths($p,$state,[bool]$AllowExternalDxgi=$false){
     foreach($key in @('Base','Backups','State','Profile','Runner','Launcher','Dxgi','Chain','Config','Art')){
         $path=$p[$key]
         $item=Get-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue
@@ -262,7 +278,10 @@ function Check-Paths($p,$state){
         if($state.hashes.Art){if(-not(Test-Path -LiteralPath $p.Art) -or (Hash $p.Art) -ne $state.hashes.Art){throw 'Installed icon artwork changed or is missing.'}}
         elseif(Test-Path -LiteralPath $p.Art){throw 'An unrecognized icon artwork file exists.'}
         foreach($key in @('Dxgi','Config','Profile','Runner','Launcher')){
-            if(-not(Test-Path -LiteralPath $p[$key] -PathType Leaf) -or (Hash $p[$key]) -ne $state.hashes.$key){throw "A managed file changed or is missing: $($p[$key]). Nothing was overwritten."}
+            if(-not(Test-Path -LiteralPath $p[$key] -PathType Leaf) -or (Hash $p[$key]) -ne $state.hashes.$key){
+                if($key -eq 'Dxgi' -and $AllowExternalDxgi -and (Is-ExternalDxgiProxy $p.Dxgi)){continue}
+                throw "A managed file changed or is missing: $($p[$key]). Nothing was overwritten."
+            }
         }
         if($state.originalDxgiHash){
             if(-not(Test-Path -LiteralPath $p.Chain -PathType Leaf) -or (Hash $p.Chain) -ne $state.originalDxgiHash){throw 'The original DXGI mod chain changed; nothing was overwritten.'}
@@ -330,15 +349,26 @@ function Transaction($p,$plan){
 function Apply-Selection{
     if($Style -eq 'Keyboard' -and -not $ArtPack){$script:ArtPack='keyboard-pc'}
     $info=Inspect-Selection;if(-not $info.supported){throw $info.message}
-    Ensure-Closed;$p=Paths;$state=Read-State $p;Check-Paths $p $state
+    Ensure-Closed;$p=Paths;$state=Read-State $p;Check-Paths $p $state $true
     $dll=Join-Path $PSScriptRoot 'button-icons-dxgi.dll'
     if(-not(Test-Path -LiteralPath $dll)){$dll=Join-Path $PSScriptRoot 'payload\button-icons-dxgi.dll'}
     $manifestPath=Join-Path (Split-Path -Parent $dll) 'payload-manifest.json'
     if(-not(Test-Path -LiteralPath $dll) -or -not(Test-Path -LiteralPath $manifestPath)){throw 'Native icon-mod payload is missing. Use the complete portable folder or rebuild with Build-Native.ps1.'}
     $payload=Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
     if((Hash $dll) -ne $payload.sha256 -or -not [Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes($dll)).Contains('LarpButtonIconsMarker')){throw 'Native payload verification failed.'}
-    $original=$null;$originalHash='';$originalBackup=''
-    if($state -and $state.installed){$originalHash=$state.originalDxgiHash;$originalBackup=$state.originalBackup}
+    $original=$null;$originalHash='';$originalBackup='';$rechainedExternal=$false
+    if($state -and $state.installed){
+        if((Test-Path -LiteralPath $p.Dxgi -PathType Leaf) -and (Hash $p.Dxgi) -ne $state.hashes.Dxgi -and (Is-ExternalDxgiProxy $p.Dxgi)){
+            $original=[IO.File]::ReadAllBytes($p.Dxgi);$originalHash=Hash $p.Dxgi
+            New-Item -ItemType Directory -Force -Path $p.Backups | Out-Null
+            $originalBackup=Join-Path $p.Backups ('original-dxgi-'+[DateTime]::UtcNow.ToString('yyyyMMdd-HHmmss-fffffff')+'.dll')
+            [IO.File]::WriteAllBytes($originalBackup,$original)
+            if((Hash $originalBackup) -ne $originalHash){throw 'Updated external DXGI backup verification failed.'}
+            $rechainedExternal=$true
+        }else{
+            $originalHash=$state.originalDxgiHash;$originalBackup=$state.originalBackup
+        }
+    }
     elseif(Test-Path -LiteralPath $p.Dxgi){
         $original=[IO.File]::ReadAllBytes($p.Dxgi);$originalHash=Hash $p.Dxgi
         New-Item -ItemType Directory -Force -Path $p.Backups | Out-Null
@@ -425,6 +455,7 @@ function Apply-Selection{
             $message="Installed PC keyboard/mouse icons matched to your bindings. Use Launch-CNF.cmd or Launch Game to start. Reapply the pack after editing $cfgName."
         }
     }
+    if($rechainedExternal){$message+=' Re-chained updated external dxgi.dll (e.g. Menyoo).'}
     @{ok=$true;supported=$true;installed=$true;engineKind=$EngineFeatures.engineKind;engineExe=$EngineExe;runtimeRoot=$RuntimeRoot;gameExe=$GameExe;launcher=$p.Launcher;message=$message}
 }
 function Save-Bindings{
