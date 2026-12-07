@@ -14,7 +14,7 @@ KEYS={4:'arrow_up',5:'arrow_down',6:'arrow_left',7:'arrow_right',8:'arrows_all',
 12:'w',13:'s',14:'a',15:'d',16:'f',17:'wasd',18:'ws',19:'ad',20:'wasd',21:'i',22:'k',23:'j',24:'l',25:'h',26:'ijkl',27:'ik',28:'jl',29:'ijkl',
 30:'enter',31:'backspace',32:'x',33:'y',34:'q',35:'z',36:'e',37:'c',38:'escape',39:'tab',58:'wasd',59:'ijkl'}
 PACKS=[('xbox-white','Xbox','White'),('xbox-outline','Xbox','Outline'),('xbox-color','Xbox','Color'),('xbox-ring','Xbox','Color ring'),
-('ps-white','PlayStation','White'),('ps-outline','PlayStation','Outline'),('ps-color','PlayStation','PS color'),
+('ps-white','PlayStation','White'),('ps-outline','PlayStation','Outline'),('ps-color','PlayStation','PS color'),('ps-classic','PlayStation','Classic'),
 ('switch-solid','Switch','Solid'),('switch-outline','Switch','Outline'),('keyboard-white','Keyboard','Kenney')]
 
 def collect(gamepad:Path,keyboard:Path):
@@ -32,8 +32,9 @@ def crop(image):
     image=image.convert('RGBA');box=image.getchannel('A').getbbox()
     return image.crop(box) if box else image
 
-def fit(image,size=64):
-    image=crop(image);image.thumbnail((size-4,size-4),Image.Resampling.LANCZOS)
+def fit(image,size=64,pad=None):
+    if pad is None:pad=max(2,round(size*2/64))
+    image=crop(image);image.thumbnail((size-pad*2,size-pad*2),Image.Resampling.LANCZOS)
     out=Image.new('RGBA',(size,size));out.alpha_composite(image,((size-image.width)//2,(size-image.height)//2));return out
 
 def icon(src,pack,n,size=64):
@@ -61,10 +62,23 @@ def icon(src,pack,n,size=64):
             name=f'xbox_button_{"color_" if variant in ("color","ring") else ""}{letter}{suffix}.png' if letter else {34:'xbox_lb',35:'xbox_lt',36:'xbox_rb',37:'xbox_rt',38:'xbox_button_menu',39:'xbox_button_view'}[n]+suffix+'.png'
         elif family=='ps':
             letter={30:'cross',31:'circle',32:'square',33:'triangle'}.get(n)
+            if variant=='classic' and letter:
+                im=fit(get(f'pad/playstation_button_color_{letter}.png'),size)
+                sym={30:(104,168,255),31:(245,104,104),32:(245,136,212),33:(72,228,176)}[n]
+                bg=Image.new('RGBA',(size,size),(0,0,0,0))
+                bpx=bg.load();ipx=im.load();cx=cy=(size-1)/2;r2=(size*0.34)**2
+                for y in range(size):
+                    for x in range(size):
+                        if (x-cx)**2+(y-cy)**2<=r2:bpx[x,y]=(*sym,255)
+                        a=ipx[x,y][3]
+                        if a>=16:ipx[x,y]=(44,44,50,a)
+                bg.alpha_composite(im)
+                return bg
             name=f'playstation_button_{"color_" if variant=="color" else ""}{letter}{suffix}.png' if letter else {34:'playstation_trigger_l1',35:'playstation_trigger_l2',36:'playstation_trigger_r1',37:'playstation_trigger_r2',38:'playstation4_button_options',39:'playstation4_touchpad'}[n]+suffix+'.png'
         else:
             name={30:'switch_button_b',31:'switch_button_a',32:'switch_button_y',33:'switch_button_x',34:'switch_button_l',35:'switch_button_zl',36:'switch_button_r',37:'switch_button_zr',38:'switch_button_plus',39:'switch_button_minus'}[n]+suffix+'.png'
-    return fit(get('pad/'+name),size)
+    pad=max(2,round(size*11/64)) if n in (35,37) else max(2,round(size*9.5/64)) if n in (34,36) else None
+    return fit(get('pad/'+name),size,pad)
 
 def rectangles(image):
     pix=list(image.get_flattened_data());opaque=[p for p in pix if p[3]>=128]

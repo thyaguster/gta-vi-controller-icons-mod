@@ -39,8 +39,17 @@ namespace LarpButtonIcons {
             this.capturePath = capturePath;
             this.renderBindingsFile = renderBindingsFile;
             Text = "GTA VI Controller Icons Mod — v" + typeof(WebViewInstallerForm).Assembly.GetName().Version.ToString(3);
-            ClientSize = new Size(1060, 795);
-            MinimumSize = new Size(980, 700);
+            try { var appIcon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); if (appIcon != null) Icon = appIcon; } catch { }
+            var wa = Screen.FromPoint(Cursor.Position).WorkingArea;
+            if (capturePath != null) {
+                ClientSize = new Size(1140, 820);
+                MinimumSize = new Size(980, 680);
+            } else {
+                int w = Math.Min(1140, Math.Max(940, (int)(wa.Width * 0.90)));
+                int h = Math.Min(840, Math.Max(660, (int)(wa.Height * 0.90)));
+                ClientSize = new Size(w, h);
+                MinimumSize = new Size(Math.Min(940, wa.Width), Math.Min(660, wa.Height));
+            }
             StartPosition = capturePath == null ? FormStartPosition.CenterScreen : FormStartPosition.Manual;
             if (capturePath != null) { ShowInTaskbar = false; Location = new Point(-32000, -32000); }
             BackColor = Color.FromArgb(15, 13, 26);

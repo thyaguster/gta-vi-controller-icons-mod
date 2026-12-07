@@ -1,4 +1,4 @@
-﻿param([string]$Library=(Join-Path $PSScriptRoot 'payload\KeyboardArt.dll'))
+param([string]$Library=(Join-Path $PSScriptRoot 'payload\KeyboardArt.dll'))
 $ErrorActionPreference='Stop'
 Add-Type -AssemblyName System.Drawing
 Add-Type -AssemblyName System.IO.Compression
@@ -19,7 +19,7 @@ try{
         foreach($name in $files.Keys){$old=$zip.GetEntry($name);if($old){$old.Delete()};$stream=$zip.CreateEntry($name).Open();try{$stream.Write($files[$name],0,$files[$name].Length)}finally{$stream.Dispose()}}
         $catalog+=@{id=$id;family='Keyboard';label=if($id -eq 'keyboard-auto'){'Auto'}else{'PC'};sha256=$art.sha256;iconCount=38}
     }
-    $order=@('xbox-white','xbox-outline','xbox-color','xbox-ring','ps-white','ps-outline','ps-color','switch-solid','switch-outline','keyboard-auto','keyboard-pc','keyboard-white')
+    $order=@('xbox-white','xbox-outline','xbox-color','xbox-ring','ps-white','ps-outline','ps-color','ps-classic','switch-solid','switch-outline','keyboard-auto','keyboard-pc','keyboard-white')
     $catalog=@($catalog | Sort-Object {[Array]::IndexOf($order,[string]$_.id)})
     $zip.GetEntry('catalog.json').Delete();$writer=[IO.StreamWriter]::new($zip.CreateEntry('catalog.json').Open());try{$writer.Write(($catalog | ConvertTo-Json -Depth 4))}finally{$writer.Dispose()}
     $catalog | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $PSScriptRoot 'assets\art-catalog.json') -Encoding UTF8

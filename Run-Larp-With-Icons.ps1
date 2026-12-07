@@ -1,4 +1,4 @@
-param([switch]$CheckOnly)
+﻿param([switch]$CheckOnly)
 $ErrorActionPreference='Stop'
 if($PSVersionTable.PSEdition -eq 'Desktop'){
     $env:PSModulePath=(Join-Path $PSHOME 'Modules')+';'+(Join-Path $env:ProgramFiles 'WindowsPowerShell\Modules')
@@ -88,7 +88,7 @@ try {
     $previousErrorPreference=$ErrorActionPreference
     try{
         $ErrorActionPreference='Continue'
-        & $cfg.engineExe @arguments 2>&1 | Tee-Object -FilePath $log
+        & $cfg.engineExe @arguments 2>&1 | ForEach-Object { "$_" } | Tee-Object -FilePath $log
     }finally{$ErrorActionPreference=$previousErrorPreference}
     if($LASTEXITCODE -ne 0){throw "The engine exited with code $LASTEXITCODE. See $log"}
 }catch{

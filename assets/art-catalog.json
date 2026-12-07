@@ -3,63 +3,70 @@
         "id":  "xbox-white",
         "family":  "Xbox",
         "label":  "White",
-        "sha256":  "c92fd1dfc00dff50c040053dcacd59d5a6ce0d978d7d6ada8a2cdf57fb300aef",
+        "sha256":  "73b711e8046e34969d41462e7ef705e7fd1c7201a400ed4a7d633b26e42d4297",
         "iconCount":  38
     },
     {
         "id":  "xbox-outline",
         "family":  "Xbox",
         "label":  "Outline",
-        "sha256":  "ef6178cc9e937ef69b6c970433381fb574ba89508cc17b0653abf99c7e746613",
+        "sha256":  "0c11e006daa64361d45aa858b125017a964d13f90064fc27c91917831e3c66be",
         "iconCount":  38
     },
     {
         "id":  "xbox-color",
         "family":  "Xbox",
         "label":  "Color",
-        "sha256":  "e9be371f4a352d4cd057ccce8028d5e464ffe48305ec2666eb4a83c9a1177636",
+        "sha256":  "606d7fe24bc7e5fb227744b8944a25409e9dcb48fb245673c6fa041d4dca11bd",
         "iconCount":  38
     },
     {
         "id":  "xbox-ring",
         "family":  "Xbox",
         "label":  "Color ring",
-        "sha256":  "2e1b6ec0a0de1f6a270554b40bcc49ac114a0c359025d1f8791823f4bffa881f",
+        "sha256":  "268d1c8b5c2c91c29e7caaa447e47d54cff6a79d796fc5ab045dae081321132c",
         "iconCount":  38
     },
     {
         "id":  "ps-white",
         "family":  "PlayStation",
         "label":  "White",
-        "sha256":  "24e05a63ad0107ad3d472952a41686bd6856de95cf9a674199c13ebdda98baca",
+        "sha256":  "334b39aa6e82114b10c40e1b3552409786516687d00a30c21b454d967a0c08e9",
         "iconCount":  38
     },
     {
         "id":  "ps-outline",
         "family":  "PlayStation",
         "label":  "Outline",
-        "sha256":  "f64064867873229ab7ce0f78ceb5a3d4dd0b6821491e058bd148ae9fadd88783",
+        "sha256":  "842e2c582de1aee5213c0738a88ffb26a070cee13c65d0ee6740aed11471a1d7",
         "iconCount":  38
     },
     {
         "id":  "ps-color",
         "family":  "PlayStation",
         "label":  "PS color",
-        "sha256":  "9ee010bf684703f0683304a47a769f41431ea1f96a150d075f957f4142f9c59f",
+        "sha256":  "c45d367ada79bdba1b8eb05e79aaae55b8b415167e5b3f6336c2dae54b472ffa",
+        "iconCount":  38
+    },
+    {
+        "id":  "ps-classic",
+        "family":  "PlayStation",
+        "label":  "Classic",
+        "sha256":  "abd2bc9c684e9fbe4877596815d35d9b18749e8a087b399830d3350cb3b7615c",
         "iconCount":  38
     },
     {
         "id":  "switch-solid",
         "family":  "Switch",
         "label":  "Solid",
-        "sha256":  "45c6c5aca9420aee09b3e283587562764cb4e67354dba1d2d01bcff029d94b65",
+        "sha256":  "6a20e10a6730b071f0261b92125c4e78e7a04e41b41301043745f36aa9dc5fff",
         "iconCount":  38
     },
     {
         "id":  "switch-outline",
         "family":  "Switch",
         "label":  "Outline",
-        "sha256":  "69942ae5ca6757bf8a687dae7fb80c49de550642793a4e638bba64556d890879",
+        "sha256":  "f535e466262f08d6a3089a66353fabd33a29e212b92b04cf87afd827fa4dcd84",
         "iconCount":  38
     },
     {
@@ -67,14 +74,14 @@
         "family":  "Keyboard",
         "id":  "keyboard-auto",
         "iconCount":  38,
-        "sha256":  "9b54dafa45e4b10d95b3a1f7e46ef21d6ff9fc8320f295a95b0dc3b95df3ee14"
+        "sha256":  "fc2c4cc82f08ada45abeb949107dca9ae198125771c988a7a6913878831dd4d6"
     },
     {
         "label":  "PC",
         "family":  "Keyboard",
         "id":  "keyboard-pc",
         "iconCount":  38,
-        "sha256":  "43dded68043ab6d8c13feb2641b900202e2e9e1a7e483608b823a38c17ba1d53"
+        "sha256":  "dd079f914d07faf4a47af66e3894db3cb0d564a3ee0b605c8f6dc89e202d7f14"
     },
     {
         "id":  "keyboard-white",

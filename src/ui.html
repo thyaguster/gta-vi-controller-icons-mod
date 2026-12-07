@@ -48,12 +48,12 @@
   ::-webkit-scrollbar-thumb:hover { background: rgba(164, 155, 184, 0.42); }
 
   .app {
-    max-width: 1100px;
+    max-width: 1160px;
     margin: 0 auto;
-    padding: 18px 20px 18px;
+    padding: 14px 20px 14px;
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 10px;
   }
 
   /* Header */
@@ -130,6 +130,17 @@
   .btn-indigo:hover:not(:disabled) { background: linear-gradient(135deg, #6d86f0, #556cd6); box-shadow: 0 4px 14px rgba(93, 120, 230, 0.28); }
   .btn-coral { background: linear-gradient(135deg, #d44e6c, #b33b58); border-color: rgba(255, 138, 162, 0.25); }
   .btn-coral:hover:not(:disabled) { background: linear-gradient(135deg, #e35a79, #c44463); box-shadow: 0 4px 14px rgba(212, 78, 108, 0.28); }
+  .btn-gold {
+    background: linear-gradient(135deg, #f5b942, #d9822b);
+    border-color: rgba(255, 224, 140, 0.45);
+    color: #16101f;
+    box-shadow: 0 2px 10px rgba(245, 185, 66, 0.22);
+  }
+  .btn-gold:hover:not(:disabled) {
+    background: linear-gradient(135deg, #ffca5c, #e89438);
+    border-color: rgba(255, 236, 170, 0.65);
+    box-shadow: 0 4px 16px rgba(245, 185, 66, 0.38);
+  }
   .btn-danger { background: rgba(168, 60, 88, 0.85); border-color: rgba(240, 120, 150, 0.25); }
   .btn-danger:hover:not(:disabled) { background: var(--danger-hover); }
 
@@ -138,7 +149,7 @@
     background: var(--card);
     border: 1px solid var(--border);
     border-radius: var(--radius);
-    padding: 13px 15px;
+    padding: 10px 13px;
     box-shadow: 0 6px 22px rgba(0, 0, 0, 0.28);
   }
   .path-top {
@@ -146,7 +157,7 @@
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    margin-bottom: 8px;
+    margin-bottom: 6px;
   }
   .game-tag {
     display: flex;
@@ -184,7 +195,7 @@
   .folder-line {
     font-size: 11.5px;
     color: var(--muted);
-    margin-bottom: 8px;
+    margin-bottom: 5px;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -246,10 +257,10 @@
     background: var(--card);
     border: 1px solid var(--border);
     border-radius: var(--radius);
-    padding: 13px;
+    padding: 10px 11px;
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 6px;
     box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
     transition: border-color 0.16s ease, transform 0.16s ease, box-shadow 0.16s ease;
     position: relative;
@@ -264,6 +275,7 @@
     align-items: center;
     justify-content: space-between;
     gap: 6px;
+    min-height: 24px;
   }
   .card-title { font-size: 15px; font-weight: 700; letter-spacing: -0.01em; }
   .installed-dot {
@@ -279,13 +291,15 @@
   .variants {
     display: flex;
     gap: 4px;
+    height: 28px;
     min-height: 28px;
     align-items: center;
   }
   .variant-btn {
     flex: 1;
-    padding: 4px 5px;
-    font-size: 11.5px;
+    min-width: 0;
+    padding: 4px 3px;
+    font-size: 11px;
     font-weight: 600;
     color: var(--muted);
     background: var(--tray);
@@ -306,18 +320,23 @@
   .strip-label {
     font-size: 9.5px;
     font-weight: 700;
-    letter-spacing: 0.07em;
+    letter-spacing: 0.06em;
     color: var(--dim);
     text-transform: uppercase;
     margin-bottom: 3px;
+    line-height: 1.25;
+    height: 12px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .strip-label.warn { color: var(--warn); }
   .strip-tray {
     background: var(--tray);
     border: 1px solid rgba(255, 255, 255, 0.06);
     border-radius: 8px;
-    padding: 5px 6px;
-    height: 46px;
+    padding: 4px 5px;
+    height: 40px;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -331,9 +350,9 @@
     filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.45));
   }
   .install-btn {
-    margin-top: 4px;
+    margin-top: auto;
     width: 100%;
-    padding: 9px 10px;
+    padding: 8px 10px;
     font-size: 12.5px;
   }
 
@@ -342,8 +361,8 @@
     width: 100%;
     justify-content: flex-start;
     background: var(--card);
-    padding: 9px 14px;
-    font-size: 12.5px;
+    padding: 7px 12px;
+    font-size: 12px;
     border-radius: var(--radius-sm);
   }
   .drawer-toggle .chev { display: inline-block; transition: transform 0.16s ease; color: var(--vice-pink); }
@@ -380,6 +399,12 @@
 
   /* Action Bar */
   .actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 10;
+    background: rgba(15, 13, 26, 0.94);
+    backdrop-filter: blur(8px);
+    padding: 8px 0 4px;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -574,7 +599,7 @@
       <p class="subtitle">Choose an icon pack, preview crisp button artwork, and install it for your existing Larp or Darner game.</p>
     </div>
     <div class="header-links">
-      <button class="btn-sm" id="btnAllIcons">All Icons</button>
+      <button class="btn-sm btn-gold" id="btnAllIcons">All Icons</button>
       <button class="btn-sm" id="btnHelp">Help</button>
       <button class="btn-sm" id="btnCredits">Credits</button>
     </div>
@@ -886,7 +911,7 @@
       if (f.family === 'Keyboard') {
         const cap = document.getElementById('caption-Keyboard');
         if (cap) {
-          cap.textContent = matches ? 'PC KEYS / MOUSE · MATCHES BINDINGS' : 'PC NEEDS COMPATIBLE ENGINE';
+          cap.textContent = matches ? 'PC KEYS / MOUSE · BINDINGS' : 'PC NEEDS COMPATIBLE ENGINE';
           cap.classList.toggle('warn', !matches);
         }
       }

@@ -227,14 +227,38 @@ namespace GtaKeyboard {
             var target=new Bitmap(size,size,PixelFormat.Format32bppArgb);
             using(var g=Graphics.FromImage(target)){
                 g.InterpolationMode=InterpolationMode.HighQualityBicubic;g.SmoothingMode=SmoothingMode.HighQuality;g.PixelOffsetMode=PixelOffsetMode.HighQuality;g.TextRenderingHint=System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
-                int count=Math.Min(keys.Length,4);int pad=Math.Max(2,size/32),half=size/2;
+                int count=Math.Min(keys.Length,4);
+                // Keep Kenney keycaps and mouse icons cleanly inside GTA VI's circular hold ring.
+                // Wide/L-shaped keys (Space, Enter, Shift, Ctrl, Tab) have less corner overhang
+                // and can stay larger for better in-game readability.
+                float spacePad=size*3f/64f;
+                float wideKeyPad=size*5.5f/64f;
+                float squareKeyPad=size*10.5f/64f;
+                float mousePad=size*10.5f/64f;
+                float multiPad=size*10.5f/64f;
+                float multiSize=size-multiPad*2f;
                 for(int i=0;i<count;i++){
-                    var e=zip.GetEntry("key/"+Asset(keys[i])+".png");
-                    Rectangle box=count==1?new Rectangle(pad,pad,size-pad*2,size-pad*2):count==2?new Rectangle(i*half+pad/2,size/4,half-pad,half):new Rectangle((i%2)*half+pad/2,(i/2)*half+pad/2,half-pad,half-pad);
+                    string key=keys[i];
+                    bool isMouse=key.StartsWith("Mouse",StringComparison.Ordinal)||key=="WheelUp"||key=="WheelDown";
+                    bool isWideKey=key=="Shift"||key=="Ctrl"||key=="Tab"||key=="Backspace"||key=="Enter";
+                    RectangleF box;
+                    if(count==1){
+                        float pad=isMouse?mousePad:(key=="Space"?spacePad:(isWideKey?wideKeyPad:squareKeyPad));
+                        box=new RectangleF(pad,pad,size-pad*2f,size-pad*2f);
+                    }else if(count==2){
+                        float gap=Math.Max(1.5f,size/32f);
+                        float cell=(multiSize-gap)/2f;
+                        box=new RectangleF(multiPad+i*(cell+gap),multiPad+(multiSize-cell)/2f,cell,cell);
+                    }else{
+                        float gap=Math.Max(1.5f,size/32f);
+                        float cell=(multiSize-gap)/2f;
+                        box=new RectangleF(multiPad+(i%2)*(cell+gap),multiPad+(i/2)*(cell+gap),cell,cell);
+                    }
+                    var e=zip.GetEntry("key/"+Asset(key)+".png");
                     if(e!=null)using(var stream=e.Open())using(var b=new Bitmap(stream)){
                         int l=b.Width,t=b.Height,r=0,bottom=0;for(int y=0;y<b.Height;y++)for(int x=0;x<b.Width;x++)if(b.GetPixel(x,y).A>15){l=Math.Min(l,x);r=Math.Max(r,x+1);t=Math.Min(t,y);bottom=Math.Max(bottom,y+1);}
-                        if(r>l&&bottom>t){float scale=Math.Min((float)box.Width/(r-l),(float)box.Height/(bottom-t));var dst=new RectangleF(box.X+(box.Width-(r-l)*scale)/2,box.Y+(box.Height-(bottom-t)*scale)/2,(r-l)*scale,(bottom-t)*scale);g.DrawImage(b,dst,new Rectangle(l,t,r-l,bottom-t),GraphicsUnit.Pixel);}
-                    }else using(var font=new Font("Segoe UI",Math.Max(8,size/8),FontStyle.Bold))using(var sf=new StringFormat{Alignment=StringAlignment.Center,LineAlignment=StringAlignment.Center}){g.FillRectangle(Brushes.White,box);g.DrawString(keys[i],font,Brushes.Black,box,sf);}
+                        if(r>l&&bottom>t){float scale=Math.Min(box.Width/(r-l),box.Height/(bottom-t));var dst=new RectangleF(box.X+(box.Width-(r-l)*scale)/2f,box.Y+(box.Height-(bottom-t)*scale)/2f,(r-l)*scale,(bottom-t)*scale);g.DrawImage(b,dst,new Rectangle(l,t,r-l,bottom-t),GraphicsUnit.Pixel);}
+                    }else using(var font=new Font("Segoe UI",Math.Max(8,size/8),FontStyle.Bold))using(var sf=new StringFormat{Alignment=StringAlignment.Center,LineAlignment=StringAlignment.Center}){g.FillRectangle(Brushes.White,box);g.DrawString(key,font,Brushes.Black,box,sf);}
                 }
             }return target;
         }

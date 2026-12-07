@@ -36,7 +36,7 @@ namespace LarpButtonIcons {
             var row=new FlowLayoutPanel{Dock=DockStyle.Fill,WrapContents=false,Margin=Padding.Empty};column.Controls.Add(row,0,1);
             foreach(var pack in Artwork.Choices.Where(x=>x.family==family)){
                 if(family=="Keyboard"){row.Controls.Add(InstallerForm.Label("PC INPUT · KENNEY KEYCAPS",8,false,true));continue;}
-                var button=new UiButton{Text=pack.label=="Outline"?"Outl":pack.label=="Color ring"?"Ring":pack.label=="PS color"?"Color":pack.label,Font=new Font("Segoe UI",8),Width=family=="Xbox"?49:62,Height=27,Margin=new Padding(0,0,3,0),BackColor=InstallerForm.Tile,ForeColor=InstallerForm.Muted,Cursor=Cursors.Hand};
+                var button=new UiButton{Text=pack.label=="Outline"?"Outl":pack.label=="Color ring"?"Ring":pack.label=="PS color"?"Color":pack.label,Font=new Font("Segoe UI",8),Width=(family=="Xbox"||family=="PlayStation")?49:62,Height=27,Margin=new Padding(0,0,3,0),BackColor=InstallerForm.Tile,ForeColor=InstallerForm.Muted,Cursor=Cursors.Hand};
                 string id=pack.id;button.Click+=delegate{Select(id);};variants.Add(id,button);row.Controls.Add(button);
             }
             column.Controls.Add(InstallerForm.Label("FACE BUTTONS / SHOULDERS",7,false,true),0,2);column.Controls.Add(face,0,3);

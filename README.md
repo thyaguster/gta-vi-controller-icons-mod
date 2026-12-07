@@ -24,8 +24,26 @@ A standalone Windows installer and DXGI artwork-replacement mod for **GTA VI (Xb
 ### All Icons Comparison Grid
 ![All Available GTA VI Button Icons](docs/all-icons.png)
 
-### Keyboard & Mouse Bindings Editor (Darner & Native Larp)
+### Bindings Editor (Darner & Native Larp)
 ![Bindings Editor](docs/bindings-editor.png)
+
+### In-Game Screenshots (GTA VI · Xbox Series 1.0.2.1)
+
+| PlayStation Classic | Keyboard + Mouse |
+| --- | --- |
+| ![PlayStation Classic In-Game](docs/ingame/ps-classic.jpg) | ![Keyboard + Mouse In-Game](docs/ingame/keyboard.jpg) |
+
+| PlayStation Color | PlayStation White |
+| --- | --- |
+| ![PlayStation Color In-Game](docs/ingame/ps-color.jpg) | ![PlayStation White In-Game](docs/ingame/ps-white.jpg) |
+
+| PlayStation Outline | Xbox Color |
+| --- | --- |
+| ![PlayStation Outline In-Game](docs/ingame/ps-outline.jpg) | ![Xbox Color In-Game](docs/ingame/xbox-color.jpg) |
+
+| Xbox Color Ring | |
+| --- | --- |
+| ![Xbox Color Ring In-Game](docs/ingame/xbox-ring.jpg) | |
 
 ---
 
@@ -34,7 +52,7 @@ A standalone Windows installer and DXGI artwork-replacement mod for **GTA VI (Xb
 | Pack | Styles |
 | --- | --- |
 | **Xbox** | White, Outline, Color, Color Ring |
-| **PlayStation** | White, Outline, PS Color |
+| **PlayStation** | White, Outline, PS Color, Classic |
 | **Switch (Kenney)** | Solid, Outline (physical B/A/Y/X layout) |
 | **Keyboard + Mouse** | Dynamically generated from Darner `bindings.ini`, native Larp `bindings.ini`, or Enhanced Larp `controls.ini` |
 

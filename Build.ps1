@@ -47,6 +47,10 @@ try{
 $compiler=Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
 if(-not(Test-Path -LiteralPath $compiler)){throw 'Windows .NET Framework C# compiler not found.'}
 $output=Join-Path $OutDir 'GTA_VI_Button_Icons_Installer.exe'
-& $compiler /nologo /codepage:65001 /target:winexe /platform:x64 /optimize+ /warn:4 /warnaserror+ "/out:$output" "/win32manifest:$(Join-Path $PSScriptRoot 'src\app.manifest')" /reference:System.Windows.Forms.dll /reference:System.Drawing.dll /reference:System.Core.dll /reference:System.Web.Extensions.dll /reference:System.IO.Compression.dll /reference:System.IO.Compression.FileSystem.dll "/resource:$payload,payload.zip" "/reference:$(Join-Path $PSScriptRoot 'payload\webview2\Microsoft.Web.WebView2.Core.dll')" "/reference:$(Join-Path $PSScriptRoot 'payload\webview2\Microsoft.Web.WebView2.WinForms.dll')" (Join-Path $PSScriptRoot 'src\Installer.cs') (Join-Path $PSScriptRoot 'src\IconsForm.cs') (Join-Path $PSScriptRoot 'src\WebViewForm.cs') (Join-Path $PSScriptRoot 'src\BindingsEditor.cs') (Join-Path $PSScriptRoot 'src\AssemblyInfo.cs')
+$iconArg=if(Test-Path -LiteralPath (Join-Path $PSScriptRoot 'installer-resources\app.ico')){"/win32icon:$(Join-Path $PSScriptRoot 'installer-resources\app.ico')"}else{$null}
+$cscArgs=@('/nologo','/codepage:65001','/target:winexe','/platform:x64','/optimize+','/warn:4','/warnaserror+',"/out:$output","/win32manifest:$(Join-Path $PSScriptRoot 'src\app.manifest')")
+if($iconArg){$cscArgs+=$iconArg}
+$cscArgs+=@('/reference:System.Windows.Forms.dll','/reference:System.Drawing.dll','/reference:System.Core.dll','/reference:System.Web.Extensions.dll','/reference:System.IO.Compression.dll','/reference:System.IO.Compression.FileSystem.dll',"/resource:$payload,payload.zip","/reference:$(Join-Path $PSScriptRoot 'payload\webview2\Microsoft.Web.WebView2.Core.dll')","/reference:$(Join-Path $PSScriptRoot 'payload\webview2\Microsoft.Web.WebView2.WinForms.dll')",(Join-Path $PSScriptRoot 'src\Installer.cs'),(Join-Path $PSScriptRoot 'src\IconsForm.cs'),(Join-Path $PSScriptRoot 'src\WebViewForm.cs'),(Join-Path $PSScriptRoot 'src\BindingsEditor.cs'),(Join-Path $PSScriptRoot 'src\AssemblyInfo.cs'))
+& $compiler @cscArgs
 if($LASTEXITCODE -ne 0){throw 'Installer compilation failed.'}
 Get-Item -LiteralPath $output | Select-Object FullName,Length
