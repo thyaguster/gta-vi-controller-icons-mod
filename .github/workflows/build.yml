@@ -1,0 +1,59 @@
+name: Build & Verify (Windows x64)
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+
+      - name: Fetch Rust dependencies
+        shell: pwsh
+        run: |
+          Push-Location native
+          cargo fetch --locked
+          Pop-Location
+
+      - name: Build & test native DXGI mod from source
+        shell: pwsh
+        run: .\Build-Native.ps1
+
+      - name: Build standalone installer from source
+        shell: pwsh
+        run: .\Build.ps1 -OutDir .\ci-dist
+
+      - name: Run keyboard, Darner, and end-to-end test suites
+        shell: pwsh
+        run: |
+          .\Test-Keyboards.ps1 -WorkRoot .\ci-work\kb
+          .\Test-DarnerBindings.ps1 -WorkRoot .\ci-work\darner
+          .\Test.ps1 -WorkRoot .\ci-work\full
+
+      - name: Package release archives & SHA256SUMS
+        shell: pwsh
+        run: .\Package.ps1 -BuildDir .\ci-dist -OutDir .\ci-release
+
+      - name: Upload verified build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: gta-vi-controller-icons-windows-x64
+          path: |
+            ci-release/GTA_VI_Button_Icons_Installer.exe
+            ci-release/GTA-VI-Controller-Icons-*.zip
+            ci-release/SHA256SUMS.txt

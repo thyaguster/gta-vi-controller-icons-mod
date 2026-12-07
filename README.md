@@ -94,6 +94,20 @@ No Python, Rust, or .NET SDK is required to run the source installer on Windows:
 
 ---
 
+## Security & Antivirus False Positives
+
+Some automated security bots or antivirus heuristics may flag the standalone installer or DLL even though the mod is **100% open-source, offline, and makes zero network requests**:
+
+- **DXGI proxy & memory hook (`native/`):** Like ReShade, Special K, and Menyoo, the native mod (`button-icons-dxgi.dll`, installed as `dxgi.dll`) chains the system/existing `dxgi.dll` and hooks the game's Scaleform GFx UI movie pointer in memory (`VirtualProtect`) solely to swap button prompt shapes.
+- **Unsigned self-extracting `.exe`:** `GTA_VI_Button_Icons_Installer.exe` is an unsigned .NET executable that unpacks its bundled scripts and DLLs to a temporary folder at runtime and runs local PowerShell scripts with `-ExecutionPolicy Bypass`.
+- **Full transparency & reproducible builds:** All Rust (`native/`), C# (`src/`), and PowerShell source code is included in this repository, and every push is built and tested automatically from source via [GitHub Actions](.github/workflows/build.yml). You can also audit the code and build both the native DLL and installer locally:
+  ```powershell
+  .\Build-Native.ps1
+  .\Build.ps1 -OutDir .\dist
+  ```
+
+---
+
 ## Credits & Licenses
 
 - **Installer & Keyboard Art Generator**: MIT License (see [LICENSE](LICENSE))
