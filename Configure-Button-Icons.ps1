@@ -1,4 +1,4 @@
-param(
+﻿param(
     [ValidateSet('Inspect','Apply','Remove','SaveBindings','RestoreInput')][string]$Action='Inspect',
     [string]$EngineExe='',[string]$RuntimeRoot='',[string]$GameExe='',
     [ValidateSet('Xbox','PlayStation','Switch','Keyboard')][string]$Style='Xbox',
@@ -409,6 +409,13 @@ function Apply-Selection{
     $plan[$p.Runner]=[IO.File]::ReadAllBytes((Join-Path $PSScriptRoot 'Run-Larp-With-Icons.ps1'))
     $plan[$p.Launcher]=Bytes "@echo off`r`npowershell.exe -STA -NoProfile -ExecutionPolicy Bypass -File `"%~dp0button-icons-mod\Run-Larp-With-Icons.ps1`"`r`n"
     $plan[$p.Dxgi]=[IO.File]::ReadAllBytes($dll)
+    $engineDir=Split-Path -Parent $EngineExe
+    foreach($staleName in @('dxgi_chain.dll','dxgi_orig.dll','dxgi.dll.bak')){
+        $stalePath=Join-Path $engineDir $staleName
+        if((Test-Path -LiteralPath $stalePath -PathType Leaf) -and -not((Get-Item -LiteralPath $stalePath -Force).Attributes -band [IO.FileAttributes]::ReparsePoint) -and [Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes($stalePath)).Contains('LarpButtonIconsMarker')){
+            $plan[$stalePath]=$null
+        }
+    }
     $hashes=@{}
     foreach($key in @('Dxgi','Config','Profile','Runner','Launcher')){
         $hasher=[Security.Cryptography.SHA256]::Create()

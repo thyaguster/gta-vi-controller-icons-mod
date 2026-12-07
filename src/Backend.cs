@@ -672,6 +672,16 @@ namespace LarpButtonIcons {
             plan[p.Runner] = File.ReadAllBytes(Path.Combine(resourcesDir, "Run-Larp-With-Icons.ps1"));
             plan[p.Launcher] = Utf8NoBom.GetBytes("@echo off\r\npowershell.exe -STA -NoProfile -ExecutionPolicy Bypass -File \"%~dp0button-icons-mod\\Run-Larp-With-Icons.ps1\"\r\n");
             plan[p.Dxgi] = dllBytes;
+            // Clean up any stale self-copy left behind when an external installer
+            // (e.g. Menyoo v3.1.8+) renamed our previous dxgi.dll to dxgi_chain.dll.
+            string engineDir = Path.GetDirectoryName(engineExe);
+            foreach (string staleName in new[] { "dxgi_chain.dll", "dxgi_orig.dll", "dxgi.dll.bak" }) {
+                string stalePath = Path.Combine(engineDir, staleName);
+                if (File.Exists(stalePath) && !IsReparsePoint(stalePath)
+                    && Encoding.ASCII.GetString(File.ReadAllBytes(stalePath)).Contains("LarpButtonIconsMarker")) {
+                    plan[stalePath] = null;
+                }
+            }
 
             var hashes = new Dictionary<string, object>();
             foreach (string key in new[] { "Dxgi", "Config", "Profile", "Runner", "Launcher" })
