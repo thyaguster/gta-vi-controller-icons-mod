@@ -143,6 +143,14 @@ function Resolve-Selection{
     if(-not $GameExe -and (Test-Path -LiteralPath (Join-Path $RuntimeRoot 'game-dir.txt'))){
         $script:GameExe=Join-Path ((Get-Content -LiteralPath (Join-Path $RuntimeRoot 'game-dir.txt') -TotalCount 1).Trim().Trim('"')) 'game_scarlett_master.exe'
     }
+    if(-not $GameExe){
+        $dir=$RuntimeRoot
+        for($n=0;$n -lt 4 -and $dir;$n++){
+            $cand=Join-Path $dir 'game_scarlett_master.exe'
+            if(Test-Path -LiteralPath $cand -PathType Leaf){$script:GameExe=$cand;break}
+            $dir=Split-Path -Parent $dir
+        }
+    }
     if($GameExe){$script:GameExe=[IO.Path]::GetFullPath($GameExe)}
 }
 function Paths{
@@ -271,7 +279,7 @@ function Ensure-Closed{
 function Inspect-Selection{
     Resolve-Selection;$p=Paths;$state=Read-State $p
     $supported=$false
-    $message='Choose game_scarlett_master.exe to verify the supported game build. This installer installs an actual artwork-replacement DLL; native LARP_PROMPTS support is not required.'
+    $message='Could not find game_scarlett_master.exe next to this engine. Click Select Game… to choose your GTA VI game executable.'
     if($GameExe -and (Test-Path -LiteralPath $GameExe -PathType Leaf)){
         $supported=(Hash $GameExe) -eq $KnownGameHash
         $message=if($supported){'GTA VI 1.0.2.1 verified. Choose your icon pack and click Install. Restart the game after changing packs.'}else{'This game executable does not match the supported 1.0.2.1 build. No files have been changed.'}

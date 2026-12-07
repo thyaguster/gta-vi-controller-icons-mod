@@ -613,6 +613,7 @@
       </div>
       <div class="path-actions">
         <span class="badge" id="badge">Original icons</span>
+        <button class="btn-sm" id="btnSelectGame">Select Game…</button>
         <button class="btn-sm" id="btnSelectExe">Select engine…</button>
         <button class="btn-sm" id="btnBrowse">Browse Folder…</button>
       </div>
@@ -961,7 +962,7 @@
         det.textContent = `${kind} · Supported game verified ✓`;
         det.className = 'detected-text ok';
       } else {
-        det.textContent = 'Unsupported or missing game build';
+        det.textContent = state.gameExe ? 'Unsupported game build' : 'Missing game build — click Select Game…';
         det.className = 'detected-text warn';
       }
     } else {
@@ -991,6 +992,9 @@
     document.getElementById('btnEditBindings').disabled = state.busy || !state.supported || !(schema === 'native-bindings' || schema === 'darner-bindings');
     document.getElementById('btnCheck').disabled = state.busy || !state.selectedEngine;
     document.getElementById('btnBrowse').disabled = state.busy;
+    const btnSelectGame = document.getElementById('btnSelectGame');
+    btnSelectGame.disabled = state.busy;
+    btnSelectGame.className = (!state.supported && state.selectedEngine) ? 'btn-sm btn-gold' : 'btn-sm';
     document.getElementById('btnSelectExe').disabled = state.busy;
 
     renderCards();
@@ -1091,6 +1095,7 @@
 
   // Wire controls
   document.getElementById('btnBrowse').onclick = () => callHost('browseFolder').catch(showError);
+  document.getElementById('btnSelectGame').onclick = () => callHost('selectGame').catch(showError);
   document.getElementById('btnSelectExe').onclick = () => callHost('selectEngine').catch(showError);
   document.getElementById('engineSelect').onchange = e => callHost('chooseEngine', { engine: e.target.value }).catch(showError);
   document.getElementById('btnCheck').onclick = () => callHost('inspect').catch(showError);

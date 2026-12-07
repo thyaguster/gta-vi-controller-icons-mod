@@ -136,6 +136,7 @@ namespace LarpButtonIcons {
                 engines,
                 selectedEngine,
                 folder,
+                gameExe = game,
                 supported,
                 installed,
                 installedStyle,
@@ -201,8 +202,23 @@ namespace LarpButtonIcons {
                                 engines = new List<string> { dialog.FileName };
                                 selectedEngine = dialog.FileName;
                                 folder = Path.GetDirectoryName(dialog.FileName);
-                                runtime = ""; game = "";
+                                runtime = "";
+                                if (string.IsNullOrEmpty(game) || !File.Exists(game)) game = "";
                                 RunBackend("Inspect", "Xbox", "");
+                            }
+                        }
+                        Reply(id, true);
+                        break;
+                    }
+                    case "selectGame": {
+                        using (var dialog = new OpenFileDialog { Title = "Choose GTA VI game executable (game_scarlett_master.exe)", Filter = "GTA VI game executable|game_scarlett_master.exe|Windows executable|*.exe", CheckFileExists = true }) {
+                            if (dialog.ShowDialog(this) == DialogResult.OK) {
+                                game = dialog.FileName;
+                                if (!string.IsNullOrEmpty(selectedEngine)) {
+                                    RunBackend("Inspect", "Xbox", "");
+                                } else {
+                                    Post(new { @event = "state", data = BuildStatePayload("Game executable selected. Now choose your Larp or Darner engine via Select engine… or Browse Folder…", false) });
+                                }
                             }
                         }
                         Reply(id, true);
@@ -211,7 +227,8 @@ namespace LarpButtonIcons {
                     case "chooseEngine": {
                         string eng = data.ContainsKey("engine") ? Convert.ToString(data["engine"]) : "";
                         if (!string.IsNullOrEmpty(eng) && !busy) {
-                            selectedEngine = eng; runtime = ""; game = "";
+                            selectedEngine = eng; runtime = "";
+                            if (string.IsNullOrEmpty(game) || !File.Exists(game)) game = "";
                             RunBackend("Inspect", "Xbox", "");
                         }
                         Reply(id, true);
@@ -347,6 +364,9 @@ namespace LarpButtonIcons {
             try {
                 if (File.Exists(prefs)) {
                     var obj = json.Deserialize<Dictionary<string, string>>(File.ReadAllText(prefs));
+                    if (obj != null && obj.ContainsKey("gameExe") && File.Exists(obj["gameExe"])) {
+                        game = obj["gameExe"];
+                    }
                     if (obj != null && obj.ContainsKey("folder") && Directory.Exists(obj["folder"])) {
                         if (SetFolder(obj["folder"], false)) return;
                     }
@@ -394,7 +414,9 @@ namespace LarpButtonIcons {
             selectedEngine = engines[0];
             folder = path;
             runtime = "";
-            game = File.Exists(Path.Combine(path, "game_scarlett_master.exe")) ? Path.Combine(path, "game_scarlett_master.exe") : "";
+            string localGame = Path.Combine(path, "game_scarlett_master.exe");
+            if (File.Exists(localGame)) game = localGame;
+            else if (string.IsNullOrEmpty(game) || !File.Exists(game)) game = "";
             RunBackend("Inspect", "Xbox", "");
             return true;
         }
@@ -450,8 +472,10 @@ namespace LarpButtonIcons {
             }
             if (string.IsNullOrEmpty(folder) && !string.IsNullOrEmpty(selectedEngine)) folder = Path.GetDirectoryName(selectedEngine);
             try {
+                var saved = new Dictionary<string, string> { { "folder", folder } };
+                if (!string.IsNullOrEmpty(game) && File.Exists(game)) saved["gameExe"] = game;
                 File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "gta-icons-selection.json"),
-                    json.Serialize(new Dictionary<string, string> { { "folder", folder } }));
+                    json.Serialize(saved));
             } catch { }
             Post(new { @event = "state", data = BuildStatePayload(Str(d, "message"), false) });
         }
