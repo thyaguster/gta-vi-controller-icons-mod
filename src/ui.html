@@ -875,9 +875,9 @@
     if (kp && (packId === 'keyboard-auto' || (packId === 'keyboard-pc' && kp.enhanced))) {
       if (kp[stripName]) return 'data:image/png;base64,' + kp[stripName];
     }
-    if (kp && packId === 'keyboard-icons' && kp.enhanced) {
-      const iconKey = stripName + 'Icons';
-      if (kp[iconKey]) return 'data:image/png;base64,' + kp[iconKey];
+    if (kp && kp.enhanced) {
+      const suffix = packId === 'keyboard-icons' ? 'Icons' : packId === 'keyboard-vice' ? 'Vice' : packId === 'keyboard-dark' ? 'Dark' : '';
+      if (suffix && kp[stripName + suffix]) return 'data:image/png;base64,' + kp[stripName + suffix];
     }
     const key = packId + '-' + stripName;
     return state.staticStrips[key] ? 'data:image/png;base64,' + state.staticStrips[key] : '';
@@ -1083,7 +1083,7 @@
     msg.classList.remove('error');
     msg.textContent = 'Validating, saving bindings and regenerating matching icons…';
     try {
-      await callHost('saveBindings', { expectedHash: state.editor.expectedHash, edits });
+      await callHost('saveBindings', { expectedHash: state.editor.expectedHash, pack: state.selectedPack.Keyboard || 'keyboard-pc', edits });
       closeModal('editorModal');
     } catch (err) {
       msg.classList.add('error');

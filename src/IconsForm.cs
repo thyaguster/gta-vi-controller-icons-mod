@@ -16,7 +16,7 @@ namespace LarpButtonIcons {
     sealed class ArtChoice {public string id{get;set;}public string family{get;set;}public string label{get;set;}public string sha256{get;set;}public int iconCount{get;set;}}
     static class Artwork {
         static List<ArtChoice> choices;
-        public static List<ArtChoice> Choices {get{if(choices==null){using(var zip=ZipFile.OpenRead(Path.Combine(Program.Resources,"art-packs.zip")))using(var stream=new StreamReader(zip.GetEntry("catalog.json").Open()))choices=new JavaScriptSerializer().Deserialize<List<ArtChoice>>(stream.ReadToEnd()).Where(x=>x.family!="Keyboard"||x.id=="keyboard-pc"||x.id=="keyboard-icons").ToList();}return choices;}}
+        public static List<ArtChoice> Choices {get{if(choices==null){using(var zip=ZipFile.OpenRead(Path.Combine(Program.Resources,"art-packs.zip")))using(var stream=new StreamReader(zip.GetEntry("catalog.json").Open()))choices=new JavaScriptSerializer().Deserialize<List<ArtChoice>>(stream.ReadToEnd()).Where(x=>x.family!="Keyboard"||x.id=="keyboard-pc"||x.id=="keyboard-icons"||x.id=="keyboard-vice"||x.id=="keyboard-dark").ToList();}return choices;}}
         public static Bitmap Image(string id,string strip){using(var zip=ZipFile.OpenRead(Path.Combine(Program.Resources,"art-packs.zip")))using(var stream=zip.GetEntry(id+"-"+strip+".png").Open())using(var bitmap=new Bitmap(stream))return new Bitmap(bitmap);}
     }
     sealed class PackCard:Panel {
@@ -35,8 +35,7 @@ namespace LarpButtonIcons {
             column.Controls.Add(InstallerForm.Label(family=="Switch"?"Switch (Kenney)":family=="Keyboard"?"Keyboard + Mouse":family,12,true),0,0);
             var row=new FlowLayoutPanel{Dock=DockStyle.Fill,WrapContents=false,Margin=Padding.Empty};column.Controls.Add(row,0,1);
             foreach(var pack in Artwork.Choices.Where(x=>x.family==family)){
-                if(family=="Keyboard"){row.Controls.Add(InstallerForm.Label("PC INPUT · KENNEY KEYCAPS",8,false,true));continue;}
-                var button=new UiButton{Text=pack.label=="Outline"?"Outl":pack.label=="Color ring"?"Ring":pack.label=="PS color"?"Color":pack.label,Font=new Font("Segoe UI",8),Width=(family=="Xbox"||family=="PlayStation")?49:62,Height=27,Margin=new Padding(0,0,3,0),BackColor=InstallerForm.Tile,ForeColor=InstallerForm.Muted,Cursor=Cursors.Hand};
+                var button=new UiButton{Text=pack.label=="Outline"?"Outl":pack.label=="Color ring"?"Ring":pack.label=="PS color"?"Color":pack.label,Font=new Font("Segoe UI",8),Width=(family=="Xbox"||family=="PlayStation"||family=="Keyboard")?49:62,Height=27,Margin=new Padding(0,0,3,0),BackColor=InstallerForm.Tile,ForeColor=InstallerForm.Muted,Cursor=Cursors.Hand};
                 string id=pack.id;button.Click+=delegate{Select(id);};variants.Add(id,button);row.Controls.Add(button);
             }
             column.Controls.Add(InstallerForm.Label("FACE BUTTONS / SHOULDERS",7,false,true),0,2);column.Controls.Add(face,0,3);
@@ -48,7 +47,8 @@ namespace LarpButtonIcons {
         }
         public void Select(string id){Selected=id;foreach(var pair in variants){pair.Value.BackColor=pair.Key==id?accent:InstallerForm.Tile;pair.Value.ForeColor=pair.Key==id?Color.White:InstallerForm.Muted;}
             foreach(var pair in new[]{Tuple.Create(face,"face"),Tuple.Create(controls,"controls")}){var old=pair.Item1.Image;Bitmap picture=null;
-                if(keyboardProfile!=null&&(id=="keyboard-auto"||id=="keyboard-pc"&&enhanced)){object encoded;if(keyboardProfile.TryGetValue(pair.Item2,out encoded))using(var stream=new MemoryStream(Convert.FromBase64String(Convert.ToString(encoded))))using(var bitmap=new Bitmap(stream))picture=new Bitmap(bitmap);}
+                string dynKey=id=="keyboard-auto"||(id=="keyboard-pc"&&enhanced)?pair.Item2:(enhanced&&id=="keyboard-icons"?pair.Item2+"Icons":(enhanced&&id=="keyboard-vice"?pair.Item2+"Vice":(enhanced&&id=="keyboard-dark"?pair.Item2+"Dark":null)));
+                if(keyboardProfile!=null&&dynKey!=null){object encoded;if(keyboardProfile.TryGetValue(dynKey,out encoded))using(var stream=new MemoryStream(Convert.FromBase64String(Convert.ToString(encoded))))using(var bitmap=new Bitmap(stream))picture=new Bitmap(bitmap);}
                 pair.Item1.Image=picture??Artwork.Image(id,pair.Item2);if(old!=null)old.Dispose();}SetBusy(busy,supported);}
         public void SetProfile(Dictionary<string,object> profile){keyboardProfile=profile;enhanced=profile.ContainsKey("enhanced")&&(bool)profile["enhanced"];Select(Selected);}
         public void SetBusy(bool value,bool compatible){busy=value;supported=compatible;
@@ -171,7 +171,9 @@ namespace LarpButtonIcons {
             var select=new ComboBox{Dock=DockStyle.Top,DropDownStyle=ComboBoxStyle.DropDownList,Font=new Font("Segoe UI",11)};foreach(var c in Artwork.Choices)select.Items.Add(c.family+" — "+c.label);
             var panel=new Panel{Dock=DockStyle.Fill,AutoScroll=true};var picture=new PictureBox{Location=new Point(12,12),SizeMode=PictureBoxSizeMode.AutoSize};panel.Controls.Add(picture);dialog.Controls.Add(panel);dialog.Controls.Add(select);
             select.SelectedIndexChanged+=delegate{var old=picture.Image;var choice=Artwork.Choices[select.SelectedIndex];Bitmap current=null;
-                if(keyboardDetails!=null&&(choice.id=="keyboard-auto"||choice.id=="keyboard-pc"&&(bool)keyboardDetails["enhanced"]))using(var stream=new MemoryStream(Convert.FromBase64String(Convert.ToString(keyboardDetails["all"]))))using(var image=new Bitmap(stream))current=new Bitmap(image);
+                bool enh=keyboardDetails!=null&&(bool)keyboardDetails["enhanced"];
+                string allKey=keyboardDetails!=null?(choice.id=="keyboard-auto"||(choice.id=="keyboard-pc"&&enh)?"all":(enh&&choice.id=="keyboard-icons"?"allIcons":(enh&&choice.id=="keyboard-vice"?"allVice":(enh&&choice.id=="keyboard-dark"?"allDark":null)))):null;
+                if(allKey!=null&&keyboardDetails.ContainsKey(allKey))using(var stream=new MemoryStream(Convert.FromBase64String(Convert.ToString(keyboardDetails[allKey]))))using(var image=new Bitmap(stream))current=new Bitmap(image);
                 picture.Image=current??Artwork.Image(choice.id,"all");if(old!=null)old.Dispose();};select.SelectedIndex=0;dialog.ShowDialog(this);if(picture.Image!=null)picture.Image.Dispose();}}
     }
 }

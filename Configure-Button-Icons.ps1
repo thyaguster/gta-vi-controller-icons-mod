@@ -316,8 +316,8 @@ function Inspect-Selection{
     }else{
         $inputModeSummary='Legacy Larp (controller packs only)'
     }
-    $keyboard=Keyboard-Profile;$kbSource=Keyboard-SourceZip;$art=[GtaKeyboard.Keyboard]::Generate($keyboard,$kbSource,$false);$artIcons=[GtaKeyboard.Keyboard]::Generate($keyboard,$kbSource,$true)
-    $details=@{mode=$keyboard.mode;enhanced=$keyboard.enhanced;inputSchema=$keyboard.inputSchema;source=$keyboard.source;controlsPath=$keyboard.controlsPath;controlsSha256=$keyboard.controlsSha256;rows=$keyboard.rows;face=$art.face;controls=$art.controls;all=$art.all;faceIcons=$artIcons.face;controlsIcons=$artIcons.controls;allIcons=$artIcons.all;inputModeSummary=$inputModeSummary;inputModeWarning=$inputModeWarning}
+    $keyboard=Keyboard-Profile;$kbSource=Keyboard-SourceZip;$art=[GtaKeyboard.Keyboard]::Generate($keyboard,$kbSource,'text');$artIcons=[GtaKeyboard.Keyboard]::Generate($keyboard,$kbSource,'icons');$artVice=[GtaKeyboard.Keyboard]::Generate($keyboard,$kbSource,'vice');$artDark=[GtaKeyboard.Keyboard]::Generate($keyboard,$kbSource,'dark')
+    $details=@{mode=$keyboard.mode;enhanced=$keyboard.enhanced;inputSchema=$keyboard.inputSchema;source=$keyboard.source;controlsPath=$keyboard.controlsPath;controlsSha256=$keyboard.controlsSha256;rows=$keyboard.rows;face=$art.face;controls=$art.controls;all=$art.all;faceIcons=$artIcons.face;controlsIcons=$artIcons.controls;allIcons=$artIcons.all;faceVice=$artVice.face;controlsVice=$artVice.controls;allVice=$artVice.all;faceDark=$artDark.face;controlsDark=$artDark.controls;allDark=$artDark.all;inputModeSummary=$inputModeSummary;inputModeWarning=$inputModeWarning}
     $hasInputBackup=Test-Path -LiteralPath $p.InputManifest -PathType Leaf
     @{ok=$true;supported=$supported;engineKind=$EngineFeatures.engineKind;engineExe=$EngineExe;runtimeRoot=$RuntimeRoot;gameExe=$GameExe;keyboardProfile=$details;darnerSettings=$darnerSettings;inputModeSummary=$inputModeSummary;inputModeWarning=$inputModeWarning;hasInputBackup=$hasInputBackup;installed=[bool]($state -and $state.installed);installedStyle=if($state){$state.style}else{''};installedArtPack=if($state){$state.artPack}else{''};message=$message;launcher=$p.Launcher}
 }
@@ -378,11 +378,12 @@ function Apply-Selection{
     }
     $artBytes=$null
     $keyboard=$null
-    if($Style -eq 'Keyboard' -and $ArtPack -in @('keyboard-auto','keyboard-pc','keyboard-icons','keyboard-white')){
+    if($Style -eq 'Keyboard' -and $ArtPack -in @('keyboard-auto','keyboard-pc','keyboard-icons','keyboard-vice','keyboard-dark','keyboard-white')){
         $keyboard=Keyboard-Profile
-        if($ArtPack -in @('keyboard-pc','keyboard-icons') -and -not $keyboard.enhanced){throw 'This engine lacks PC keyboard/mouse support (or bindings.ini is missing). Select a compatible Larp or Darner engine to install keyboard/mouse icons.'}
+        if($ArtPack -in @('keyboard-pc','keyboard-icons','keyboard-vice','keyboard-dark') -and -not $keyboard.enhanced){throw 'This engine lacks PC keyboard/mouse support (or bindings.ini is missing). Select a compatible Larp or Darner engine to install keyboard/mouse icons.'}
         if($ArtPack -eq 'keyboard-white' -and $keyboard.enhanced){throw 'This Enhanced engine uses PC bindings. Choose Auto or PC to generate matching icons.'}
-        $generated=[GtaKeyboard.Keyboard]::Generate($keyboard,(Keyboard-SourceZip),($ArtPack -eq 'keyboard-icons'));$artBytes=$generated.pack;$actual=$generated.sha256
+        $kbTheme=switch($ArtPack){'keyboard-icons'{ 'icons' }'keyboard-vice'{ 'vice' }'keyboard-dark'{ 'dark' }default{ 'text' }}
+        $generated=[GtaKeyboard.Keyboard]::Generate($keyboard,(Keyboard-SourceZip),$kbTheme);$artBytes=$generated.pack;$actual=$generated.sha256
     }elseif($ArtPack){
         Add-Type -AssemblyName System.IO.Compression.FileSystem
         $artZip=Join-Path $PSScriptRoot 'art-packs.zip'
@@ -481,7 +482,7 @@ function Save-Bindings{
     $profile=if($EngineFeatures.darnerBindings){[GtaKeyboard.Keyboard]::Darner($BindingsDraft)}else{[GtaKeyboard.Keyboard]::Native($BindingsDraft)}
     $profile.controlsPath=$target;$profile.source=$target
     $script:BindingEdit=@{Path=$target;ExpectedHash=$ExpectedBindingsHash;Bytes=[IO.File]::ReadAllBytes($BindingsDraft);Profile=$profile}
-    $script:Style='Keyboard';$script:ArtPack='keyboard-pc'
+    $script:Style='Keyboard';if(-not $ArtPack -or $ArtPack -notlike 'keyboard-*'){$script:ArtPack='keyboard-pc'}
     $result=Apply-Selection
     $result.message='Bindings saved and matching keyboard/mouse icons installed. Original bindings/settings are backed up separately (use Restore Input Settings to revert them). Restart the game to use the changes.'
     return $result

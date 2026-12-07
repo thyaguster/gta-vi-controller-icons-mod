@@ -47,4 +47,12 @@ $remapped=Join-Path $root 'mouse-remapped.ini';[IO.File]::WriteAllText($remapped
 $profile=[GtaKeyboard.Keyboard]::Pc($remapped)
 Check ($profile.icons['32'][0] -eq 'Mouse3' -and $profile.icons['25'] -notcontains 'Mouse3' -and $profile.icons['37'][0] -eq 'Mouse4' -and $profile.icons['35'][0] -eq 'Mouse5' -and $profile.icons['34'] -notcontains 'Mouse4' -and $profile.icons['36'] -notcontains 'Mouse5') 'Reassigned mouse buttons still appeared on their former default actions.'
 Write-Output 'PASS: MMB/hex/XBUTTON aliases follow reassignment and disappear from former actions'
-@{passed=$true;checks=8;fixtureRoot=$root} | ConvertTo-Json | Set-Content (Join-Path $PSScriptRoot 'KEYBOARD-VALIDATION.json') -Encoding UTF8
+$themeHashes=@()
+foreach($theme in @('text','icons','vice','dark')){
+    $themed=[GtaKeyboard.Keyboard]::Generate($defaults,$source,$theme)
+    Check ($themed.pack.Length -gt 1000 -and [Text.Encoding]::ASCII.GetString($themed.pack,0,8) -eq 'GTAICN03') "Theme $theme failed to generate GTAICN03 pack."
+    $themeHashes+=@($themed.sha256)
+}
+Check (@($themeHashes | Select-Object -Unique).Count -eq 4) 'Text, Icons, Vice and Dark keyboard themes are not distinct.'
+Write-Output 'PASS: Text, Icons, Vice Solid and Vice Dark keyboard themes produce distinct native packs'
+@{passed=$true;checks=9;fixtureRoot=$root} | ConvertTo-Json | Set-Content (Join-Path $PSScriptRoot 'KEYBOARD-VALIDATION.json') -Encoding UTF8

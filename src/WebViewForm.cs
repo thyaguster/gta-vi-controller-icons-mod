@@ -273,9 +273,13 @@ namespace LarpButtonIcons {
                         bool kbEnhanced = keyboardDetails != null && Bool(keyboardDetails, "enhanced");
                         string kbAll = kbEnhanced ? Str(keyboardDetails, "all") : "";
                         string kbAllIcons = kbEnhanced ? Str(keyboardDetails, "allIcons") : "";
+                        string kbAllVice = kbEnhanced ? Str(keyboardDetails, "allVice") : "";
+                        string kbAllDark = kbEnhanced ? Str(keyboardDetails, "allDark") : "";
                         foreach (var c in Artwork.Choices) {
                             string img = (c.id == "keyboard-pc" && !string.IsNullOrEmpty(kbAll)) ? kbAll
                                 : (c.id == "keyboard-icons" && !string.IsNullOrEmpty(kbAllIcons)) ? kbAllIcons
+                                : (c.id == "keyboard-vice" && !string.IsNullOrEmpty(kbAllVice)) ? kbAllVice
+                                : (c.id == "keyboard-dark" && !string.IsNullOrEmpty(kbAllDark)) ? kbAllDark
                                 : LoadStaticGallery(c.id);
                             list.Add(new { c.id, c.family, c.label, c.iconCount, all = img });
                         }
@@ -291,8 +295,9 @@ namespace LarpButtonIcons {
                     }
                     case "saveBindings": {
                         string expectedHash = Convert.ToString(data["expectedHash"]);
+                        string pack = data.ContainsKey("pack") ? Convert.ToString(data["pack"]) : "";
                         var editsObj = data["edits"] as System.Collections.IEnumerable;
-                        await SaveBindingsAsync(expectedHash, editsObj);
+                        await SaveBindingsAsync(expectedHash, editsObj, pack);
                         Reply(id, true);
                         break;
                     }
@@ -322,7 +327,7 @@ namespace LarpButtonIcons {
             return new { file, schema = editorSchema, expectedHash = hash, rows };
         }
 
-        async Task SaveBindingsAsync(string expectedHash, System.Collections.IEnumerable editsObj) {
+        async Task SaveBindingsAsync(string expectedHash, System.Collections.IEnumerable editsObj, string pack = "") {
             if (editorLines == null) throw new InvalidOperationException("No bindings file is loaded.");
             var edited = (string[])editorLines.Clone();
             foreach (var item in editsObj) {
@@ -349,7 +354,8 @@ namespace LarpButtonIcons {
             try {
                 string eng = selectedEngine, rt = runtime, g = game;
                 var result = await Task.Run(() => {
-                    var saved = Program.Run("SaveBindings", eng, rt, g, "Keyboard", "series-x", "keyboard-pc", draft, expectedHash);
+                    string chosenPack = !string.IsNullOrEmpty(pack) && pack.StartsWith("keyboard-", StringComparison.Ordinal) ? pack : "keyboard-pc";
+                    var saved = Program.Run("SaveBindings", eng, rt, g, "Keyboard", "series-x", chosenPack, draft, expectedHash);
                     var inspection = Program.Run("Inspect", eng, rt, g, "Xbox", "series-x");
                     inspection["message"] = Str(saved, "message");
                     return inspection;

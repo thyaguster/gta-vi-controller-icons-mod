@@ -232,7 +232,62 @@ namespace GtaKeyboard {
             // distinct from the separate mouse_scroll_up/down motion artwork.
             switch(key){case "Up":return "keyboard_arrow_up";case "Down":return "keyboard_arrow_down";case "Left":return "keyboard_arrow_left";case "Right":return "keyboard_arrow_right";case "Esc":return "keyboard_escape";case "Mouse1":return "mouse_left";case "Mouse2":return "mouse_right";case "Mouse3":return "mouse_scroll";case "Mouse4":return "mouse_side_back";case "Mouse5":return "mouse_side_forward";case "MouseMove":return "mouse_move";default:return "keyboard_"+key.ToLowerInvariant();}
         }
-        static Bitmap Icon(ZipArchive zip,string[] keys,int size=64,bool symbolIcons=false){
+        static Color AccentForControl(int id){
+            switch(id){
+                case 30:return Color.FromArgb(255,64,228,196);  // A: Vice Mint
+                case 31:return Color.FromArgb(255,244,102,128); // B: Vice Coral
+                case 32:return Color.FromArgb(255,236,114,208); // X: Vice Pink
+                case 33:return Color.FromArgb(255,248,196,84);  // Y: Vice Gold
+                default:return Color.Empty;
+            }
+        }
+        static Bitmap RecolorSprite(Bitmap src,Color capColor,Color symColor,bool isMouse){
+            int w=src.Width,h=src.Height;
+            var outBmp=new Bitmap(w,h,PixelFormat.Format32bppArgb);
+            if(isMouse){
+                for(int y=0;y<h;y++)for(int x=0;x<w;x++){
+                    var c=src.GetPixel(x,y);if(c.A<16)continue;
+                    if(c.R>170&&c.G<110&&c.B<110)outBmp.SetPixel(x,y,c);
+                    else outBmp.SetPixel(x,y,Color.FromArgb(c.A,capColor.R,capColor.G,capColor.B));
+                }
+                return outBmp;
+            }
+            bool[,] ext=new bool[h,w];
+            var q=new Queue<Point>();
+            for(int x=0;x<w;x++){
+                if(src.GetPixel(x,0).A<40&&!ext[0,x]){ext[0,x]=true;q.Enqueue(new Point(x,0));}
+                if(src.GetPixel(x,h-1).A<40&&!ext[h-1,x]){ext[h-1,x]=true;q.Enqueue(new Point(x,h-1));}
+            }
+            for(int y=0;y<h;y++){
+                if(src.GetPixel(0,y).A<40&&!ext[y,0]){ext[y,0]=true;q.Enqueue(new Point(0,y));}
+                if(src.GetPixel(w-1,y).A<40&&!ext[y,w-1]){ext[y,w-1]=true;q.Enqueue(new Point(w-1,y));}
+            }
+            while(q.Count>0){
+                var pt=q.Dequeue();
+                int[,] dirs={{1,0},{-1,0},{0,1},{0,-1}};
+                for(int d=0;d<4;d++){
+                    int nx=pt.X+dirs[d,0],ny=pt.Y+dirs[d,1];
+                    if(nx>=0&&nx<w&&ny>=0&&ny<h&&!ext[ny,nx]&&src.GetPixel(nx,ny).A<40){ext[ny,nx]=true;q.Enqueue(new Point(nx,ny));}
+                }
+            }
+            for(int y=0;y<h;y++)for(int x=0;x<w;x++){
+                if(ext[y,x])continue;
+                var c=src.GetPixel(x,y);
+                bool edge=false;
+                if(x==0||x==w-1||y==0||y==h-1||ext[y,x-1]||ext[y,x+1]||ext[y-1,x]||ext[y+1,x])edge=true;
+                if(edge){outBmp.SetPixel(x,y,Color.FromArgb(c.A,capColor.R,capColor.G,capColor.B));continue;}
+                if(c.A<128){outBmp.SetPixel(x,y,Color.FromArgb(255,symColor.R,symColor.G,symColor.B));}
+                else{
+                    float t=c.A/255f;
+                    int r=(int)(capColor.R*t+symColor.R*(1f-t));
+                    int g2=(int)(capColor.G*t+symColor.G*(1f-t));
+                    int b2=(int)(capColor.B*t+symColor.B*(1f-t));
+                    outBmp.SetPixel(x,y,Color.FromArgb(255,r,g2,b2));
+                }
+            }
+            return outBmp;
+        }
+        static Bitmap Icon(ZipArchive zip,string[] keys,int size=64,bool symbolIcons=false,string theme="text",int controlId=0){
             var target=new Bitmap(size,size,PixelFormat.Format32bppArgb);
             using(var g=Graphics.FromImage(target)){
                 g.InterpolationMode=InterpolationMode.HighQualityBicubic;g.SmoothingMode=SmoothingMode.HighQuality;g.PixelOffsetMode=PixelOffsetMode.HighQuality;g.TextRenderingHint=System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
@@ -246,6 +301,10 @@ namespace GtaKeyboard {
                 float mousePad=size*10.5f/64f;
                 float multiPad=size*10.5f/64f;
                 float multiSize=size-multiPad*2f;
+                Color accent=AccentForControl(controlId);
+                Color darkCap=Color.FromArgb(255,44,42,56);
+                Color brightWhite=Color.FromArgb(255,248,248,252);
+                Color darkSym=Color.FromArgb(255,24,22,32);
                 for(int i=0;i<count;i++){
                     string key=keys[i];
                     bool isMouse=key.StartsWith("Mouse",StringComparison.Ordinal)||key=="WheelUp"||key=="WheelDown";
@@ -265,15 +324,32 @@ namespace GtaKeyboard {
                         box=new RectangleF(multiPad+(i%2)*(cell+gap),multiPad+(i/2)*(cell+gap),cell,cell);
                     }
                     var e=zip.GetEntry("key/"+Asset(key,symbolIcons)+".png");
-                    if(e!=null)using(var stream=e.Open())using(var b=new Bitmap(stream)){
-                        int l=b.Width,t=b.Height,r=0,bottom=0;for(int y=0;y<b.Height;y++)for(int x=0;x<b.Width;x++)if(b.GetPixel(x,y).A>15){l=Math.Min(l,x);r=Math.Max(r,x+1);t=Math.Min(t,y);bottom=Math.Max(bottom,y+1);}
-                        if(r>l&&bottom>t){float scale=Math.Min(box.Width/(r-l),box.Height/(bottom-t));var dst=new RectangleF(box.X+(box.Width-(r-l)*scale)/2f,box.Y+(box.Height-(bottom-t)*scale)/2f,(r-l)*scale,(bottom-t)*scale);g.DrawImage(b,dst,new Rectangle(l,t,r-l,bottom-t),GraphicsUnit.Pixel);}
-                    }else using(var font=new Font("Segoe UI",Math.Max(8,size/8),FontStyle.Bold))using(var sf=new StringFormat{Alignment=StringAlignment.Center,LineAlignment=StringAlignment.Center}){g.FillRectangle(Brushes.White,box);g.DrawString(key,font,Brushes.Black,box,sf);}
+                    if(e!=null)using(var stream=e.Open())using(var raw=new Bitmap(stream)){
+                        Bitmap b=raw;
+                        bool ownsB=false;
+                        if(theme=="dark"){
+                            b=RecolorSprite(raw,darkCap,accent.IsEmpty?brightWhite:accent,isMouse);ownsB=true;
+                        }else if(theme=="vice"&&!isMouse&&!accent.IsEmpty){
+                            b=RecolorSprite(raw,accent,darkSym,false);ownsB=true;
+                        }
+                        try{
+                            int l=b.Width,t=b.Height,r=0,bottom=0;for(int y=0;y<b.Height;y++)for(int x=0;x<b.Width;x++)if(b.GetPixel(x,y).A>15){l=Math.Min(l,x);r=Math.Max(r,x+1);t=Math.Min(t,y);bottom=Math.Max(bottom,y+1);}
+                            if(r>l&&bottom>t){float scale=Math.Min(box.Width/(r-l),box.Height/(bottom-t));var dst=new RectangleF(box.X+(box.Width-(r-l)*scale)/2f,box.Y+(box.Height-(bottom-t)*scale)/2f,(r-l)*scale,(bottom-t)*scale);g.DrawImage(b,dst,new Rectangle(l,t,r-l,bottom-t),GraphicsUnit.Pixel);}
+                        }finally{if(ownsB)b.Dispose();}
+                    }else using(var font=new Font("Segoe UI",Math.Max(8,size/8),FontStyle.Bold))using(var sf=new StringFormat{Alignment=StringAlignment.Center,LineAlignment=StringAlignment.Center}){
+                        using(var capBrush=new SolidBrush(theme=="dark"?darkCap:(theme=="vice"&&!accent.IsEmpty?accent:Color.White)))
+                        using(var txtBrush=new SolidBrush(theme=="dark"?(accent.IsEmpty?brightWhite:accent):Color.Black)){
+                            g.FillRectangle(capBrush,box);g.DrawString(key,font,txtBrush,box,sf);
+                        }
+                    }
                 }
             }return target;
         }
-        public static Art Generate(Profile profile,string sourceZip){return Generate(profile,sourceZip,false);}
-        public static Art Generate(Profile profile,string sourceZip,bool symbolIcons){
+        public static Art Generate(Profile profile,string sourceZip){return Generate(profile,sourceZip,"text");}
+        public static Art Generate(Profile profile,string sourceZip,bool symbolIcons){return Generate(profile,sourceZip,symbolIcons?"icons":"text");}
+        public static Art Generate(Profile profile,string sourceZip,string theme){
+            string mode=String.IsNullOrEmpty(theme)?"text":theme.ToLowerInvariant();
+            bool symbolIcons=mode=="icons"||mode=="vice"||mode=="dark";
             var previews=new Dictionary<int,Bitmap>();byte[] bytes;
             try{
                 using(var zip=ZipFile.OpenRead(sourceZip))using(var stream=new MemoryStream())using(var w=new BinaryWriter(stream)){
@@ -282,8 +358,8 @@ namespace GtaKeyboard {
                     // mouse buttons; keep keyboard alternatives in the drawer.
                     foreach(int n in Numbers){
                         var display=DisplayKeys(profile,n);
-                        using(var image=Icon(zip,display,64,symbolIcons)){Bitmap drawn;WriteIcon(w,n,image,out drawn);drawn.Dispose();}
-                        previews.Add(n,Icon(zip,display,128,symbolIcons));
+                        using(var image=Icon(zip,display,64,symbolIcons,mode,n)){Bitmap drawn;WriteIcon(w,n,image,out drawn);drawn.Dispose();}
+                        previews.Add(n,Icon(zip,display,128,symbolIcons,mode,n));
                     }bytes=stream.ToArray();
                 }
                 var result=new Art{pack=bytes,sha256=Hash(bytes)};
@@ -294,13 +370,29 @@ namespace GtaKeyboard {
         }
         static string Strip(Dictionary<int,Bitmap> images,int[] ids){using(var strip=new Bitmap(576,96))using(var g=Graphics.FromImage(strip)){g.InterpolationMode=InterpolationMode.HighQualityBicubic;g.SmoothingMode=SmoothingMode.HighQuality;g.PixelOffsetMode=PixelOffsetMode.HighQuality;for(int i=0;i<ids.Length;i++)g.DrawImage(images[ids[i]],i*96+6,6,84,84);return Png(strip);}}
         static string Png(Bitmap b){using(var s=new MemoryStream()){b.Save(s,ImageFormat.Png);return Convert.ToBase64String(s.ToArray());}}
+        struct Bucket{public int Count;public long SumR,SumG,SumB;}
+        static int DistSq(Color a,Color b){int dr=a.R-b.R,dg=a.G-b.G,db=a.B-b.B;return dr*dr+dg*dg+db*db;}
+        static Color SnapColor(Color c){return c.R>220&&c.G>220&&c.B>220?Color.White:(c.R<35&&c.G<35&&c.B<35?Color.Black:c);}
         static void WriteIcon(BinaryWriter w,int id,Bitmap image,out Bitmap drawn){
-            var histogram=new Dictionary<int,int>();for(int y=0;y<64;y++)for(int x=0;x<64;x++){var c=image.GetPixel(x,y);if(c.A<128)continue;int value=(c.R/32<<16)|(c.G/32<<8)|(c.B/32);int n;histogram.TryGetValue(value,out n);histogram[value]=n+1;}
-            var colors=histogram.OrderByDescending(x=>x.Value).ThenBy(x=>x.Key).Take(2).Select(x=>Color.FromArgb(Math.Min(255,(x.Key>>16)*32+15),Math.Min(255,((x.Key>>8)&255)*32+15),Math.Min(255,(x.Key&255)*32+15))).ToList();
-            while(colors.Count<2)colors.Add(colors.Count==0?Color.White:Color.Black);
-            for(int i=0;i<colors.Count;i++){var c=colors[i];if(c.R>220&&c.G>220&&c.B>220)colors[i]=Color.White;else if(c.R<35&&c.G<35&&c.B<35)colors[i]=Color.Black;}
+            var histogram=new Dictionary<int,Bucket>();int opaqueCount=0;
+            for(int y=0;y<64;y++)for(int x=0;x<64;x++){
+                var c=image.GetPixel(x,y);if(c.A<128)continue;opaqueCount++;
+                int key=(c.R/32<<16)|(c.G/32<<8)|(c.B/32);
+                Bucket b;histogram.TryGetValue(key,out b);b.Count++;b.SumR+=c.R;b.SumG+=c.G;b.SumB+=c.B;histogram[key]=b;
+            }
+            var buckets=histogram.OrderByDescending(x=>x.Value.Count).ThenBy(x=>x.Key).Select(x=>new{Count=x.Value.Count,Color=SnapColor(Color.FromArgb((int)(x.Value.SumR/x.Value.Count),(int)(x.Value.SumG/x.Value.Count),(int)(x.Value.SumB/x.Value.Count)))}).ToList();
+            var colors=new List<Color>();
+            if(buckets.Count==0){colors.Add(Color.White);colors.Add(Color.Black);}
+            else{
+                Color c0=buckets[0].Color;colors.Add(c0);
+                int minCount=Math.Max(2,opaqueCount/200);
+                var second=buckets.Skip(1).Where(b=>b.Count>=minCount&&DistSq(b.Color,c0)>=2500).OrderByDescending(b=>(double)b.Count*DistSq(b.Color,c0)).FirstOrDefault()
+                    ??buckets.Skip(1).Where(b=>DistSq(b.Color,c0)>=2500).OrderByDescending(b=>(double)b.Count*DistSq(b.Color,c0)).FirstOrDefault()
+                    ??buckets.Skip(1).FirstOrDefault();
+                colors.Add(second!=null?second.Color:(c0.R+c0.G+c0.B<384?Color.White:Color.Black));
+            }
             int[,] labels=new int[64,64];drawn=new Bitmap(64,64);
-            for(int y=0;y<64;y++)for(int x=0;x<64;x++){var c=image.GetPixel(x,y);int label=-1;if(c.A>=128){Func<Color,int> distance=k=>(c.R-k.R)*(c.R-k.R)+(c.G-k.G)*(c.G-k.G)+(c.B-k.B)*(c.B-k.B);label=distance(colors[0])<=distance(colors[1])?0:1;drawn.SetPixel(x,y,colors[label]);}labels[x,y]=label;}
+            for(int y=0;y<64;y++)for(int x=0;x<64;x++){var c=image.GetPixel(x,y);int label=-1;if(c.A>=128){label=DistSq(c,colors[0])<=DistSq(c,colors[1])?0:1;drawn.SetPixel(x,y,colors[label]);}labels[x,y]=label;}
             w.Write((ushort)id);w.Write((ushort)2);
             for(int layer=0;layer<2;layer++){
                 var rects=new List<Rectangle>();var active=new Dictionary<string,Rectangle>();

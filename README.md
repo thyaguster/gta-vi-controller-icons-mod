@@ -56,7 +56,7 @@ A standalone Windows installer and DXGI artwork-replacement mod for **GTA VI (Xb
 | **Xbox** | White, Outline, Color, Color Ring |
 | **PlayStation** | White, Outline, PS Color, Classic |
 | **Switch (Kenney)** | Solid, Outline (physical B/A/Y/X layout) |
-| **Keyboard + Mouse** | Dynamically generated from Darner `bindings.ini`, native Larp `bindings.ini`, or Enhanced Larp `controls.ini` |
+| **Keyboard + Mouse** | Text, Icons (symbols), Vice Solid, Vice Dark — dynamically generated from Darner `bindings.ini`, native Larp `bindings.ini`, or Enhanced Larp `controls.ini` |
 
 Each pack replaces **38 in-game GTA VI button & stick prompts** via a lightweight native DXGI proxy (`button-icons-dxgi.dll`). Existing DXGI mods (such as **Menyoo**) are automatically backed up and chained — never overwritten.
 

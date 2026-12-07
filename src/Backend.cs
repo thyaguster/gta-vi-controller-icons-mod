@@ -538,13 +538,17 @@ namespace LarpButtonIcons {
 
             var keyboard = ReadKeyboardProfile(features, engineExe, runtimeRoot, bindingEdit);
             string kbSource = KeyboardSourceZip(resourcesDir);
-            var art = GtaKeyboard.Keyboard.Generate(keyboard, kbSource, false);
-            var artIcons = GtaKeyboard.Keyboard.Generate(keyboard, kbSource, true);
+            var art = GtaKeyboard.Keyboard.Generate(keyboard, kbSource, "text");
+            var artIcons = GtaKeyboard.Keyboard.Generate(keyboard, kbSource, "icons");
+            var artVice = GtaKeyboard.Keyboard.Generate(keyboard, kbSource, "vice");
+            var artDark = GtaKeyboard.Keyboard.Generate(keyboard, kbSource, "dark");
             var details = new Dictionary<string, object> {
                 { "mode", keyboard.mode }, { "enhanced", keyboard.enhanced }, { "inputSchema", keyboard.inputSchema },
                 { "source", keyboard.source }, { "controlsPath", keyboard.controlsPath }, { "controlsSha256", keyboard.controlsSha256 },
                 { "rows", keyboard.rows }, { "face", art.face }, { "controls", art.controls }, { "all", art.all },
                 { "faceIcons", artIcons.face }, { "controlsIcons", artIcons.controls }, { "allIcons", artIcons.all },
+                { "faceVice", artVice.face }, { "controlsVice", artVice.controls }, { "allVice", artVice.all },
+                { "faceDark", artDark.face }, { "controlsDark", artDark.controls }, { "allDark", artDark.all },
                 { "inputModeSummary", inputModeSummary }, { "inputModeWarning", inputModeWarning }
             };
             return new Dictionary<string, object> {
@@ -619,13 +623,14 @@ namespace LarpButtonIcons {
             byte[] artBytes = null;
             string actualArtHash = "";
             GtaKeyboard.Profile keyboard = null;
-            if (style == "Keyboard" && (artPack == "keyboard-auto" || artPack == "keyboard-pc" || artPack == "keyboard-icons" || artPack == "keyboard-white")) {
+            if (style == "Keyboard" && (artPack == "keyboard-auto" || artPack == "keyboard-pc" || artPack == "keyboard-icons" || artPack == "keyboard-vice" || artPack == "keyboard-dark" || artPack == "keyboard-white")) {
                 keyboard = ReadKeyboardProfile(features, engineExe, runtimeRoot, bindingEdit);
-                if ((artPack == "keyboard-pc" || artPack == "keyboard-icons") && !keyboard.enhanced)
+                if ((artPack == "keyboard-pc" || artPack == "keyboard-icons" || artPack == "keyboard-vice" || artPack == "keyboard-dark") && !keyboard.enhanced)
                     throw new InvalidOperationException("This engine lacks PC keyboard/mouse support (or bindings.ini is missing). Select a compatible Larp or Darner engine to install keyboard/mouse icons.");
                 if (artPack == "keyboard-white" && keyboard.enhanced)
                     throw new InvalidOperationException("This Enhanced engine uses PC bindings. Choose Auto or PC to generate matching icons.");
-                var generated = GtaKeyboard.Keyboard.Generate(keyboard, KeyboardSourceZip(resourcesDir), artPack == "keyboard-icons");
+                string kbTheme = artPack == "keyboard-icons" ? "icons" : artPack == "keyboard-vice" ? "vice" : artPack == "keyboard-dark" ? "dark" : "text";
+                var generated = GtaKeyboard.Keyboard.Generate(keyboard, KeyboardSourceZip(resourcesDir), kbTheme);
                 artBytes = generated.pack;
                 actualArtHash = generated.sha256;
             } else if (!string.IsNullOrEmpty(artPack)) {
@@ -738,7 +743,7 @@ namespace LarpButtonIcons {
             };
         }
 
-        static Dictionary<string, object> SaveBindings(string resourcesDir, string engineExe, string runtimeRoot, string gameExe, string consoleProfile, string bindingsDraft, string expectedHash) {
+        static Dictionary<string, object> SaveBindings(string resourcesDir, string engineExe, string runtimeRoot, string gameExe, string consoleProfile, string artPack, string bindingsDraft, string expectedHash) {
             EngineFeatures features;
             ResolveSelection(ref engineExe, ref runtimeRoot, ref gameExe, out features);
             EnsureClosed();
@@ -762,7 +767,8 @@ namespace LarpButtonIcons {
             profile.controlsPath = target;
             profile.source = target;
             var edit = new BindingEdit { Path = target, ExpectedHash = expectedHash, Bytes = File.ReadAllBytes(bindingsDraft), Profile = profile };
-            var result = Apply(resourcesDir, engineExe, runtimeRoot, gameExe, "Keyboard", consoleProfile, "keyboard-pc", edit);
+            string chosenPack = !string.IsNullOrEmpty(artPack) && artPack.StartsWith("keyboard-", StringComparison.Ordinal) ? artPack : "keyboard-pc";
+            var result = Apply(resourcesDir, engineExe, runtimeRoot, gameExe, "Keyboard", consoleProfile, chosenPack, edit);
             result["message"] = "Bindings saved and matching keyboard/mouse icons installed. Original bindings/settings are backed up separately (use Restore Input Settings to revert them). Restart the game to use the changes.";
             return result;
         }
@@ -847,7 +853,7 @@ namespace LarpButtonIcons {
                 case "Inspect": return Inspect(resourcesDir, engineExe, runtimeRoot, gameExe, null);
                 case "Apply": return Apply(resourcesDir, engineExe, runtimeRoot, gameExe, style, consoleProfile, artPack, null);
                 case "Remove": return Remove(engineExe, runtimeRoot, gameExe);
-                case "SaveBindings": return SaveBindings(resourcesDir, engineExe, runtimeRoot, gameExe, consoleProfile, bindingsDraft, expectedHash);
+                case "SaveBindings": return SaveBindings(resourcesDir, engineExe, runtimeRoot, gameExe, consoleProfile, artPack, bindingsDraft, expectedHash);
                 case "RestoreInput": return RestoreInput(engineExe, runtimeRoot, gameExe);
                 default: throw new InvalidOperationException("Unknown action: " + action);
             }

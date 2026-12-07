@@ -81,14 +81,28 @@
         "family":  "Keyboard",
         "id":  "keyboard-pc",
         "iconCount":  38,
-        "sha256":  "dd079f914d07faf4a47af66e3894db3cb0d564a3ee0b605c8f6dc89e202d7f14"
+        "sha256":  "d5bcdf2e3ab9d8a9c0322d6ab20d567926c94ac56a248cb05f407390a17bc986"
     },
     {
         "label":  "Icons",
         "family":  "Keyboard",
         "id":  "keyboard-icons",
         "iconCount":  38,
-        "sha256":  "97732cc4538a52899b5c6c3ff98d5bf030fb3d8b0b1a47380cd5839b733cb82b"
+        "sha256":  "375eb0281140408544303e1521cb1ff7a456ce7b8b976fbbc0d884f688f8d6c4"
+    },
+    {
+        "label":  "Vice",
+        "family":  "Keyboard",
+        "id":  "keyboard-vice",
+        "iconCount":  38,
+        "sha256":  "f4eb568b5a98db74723020107efe23214783b6f5e5ce12e473d50a0a6ed7dad3"
+    },
+    {
+        "label":  "Dark",
+        "family":  "Keyboard",
+        "id":  "keyboard-dark",
+        "iconCount":  38,
+        "sha256":  "9b5043f5d11a939ca8fb848a6d817d97b02b196994fd152031e60552f9af61b6"
     },
     {
         "id":  "keyboard-white",
