@@ -272,8 +272,11 @@ namespace LarpButtonIcons {
                         var list = new List<object>();
                         bool kbEnhanced = keyboardDetails != null && Bool(keyboardDetails, "enhanced");
                         string kbAll = kbEnhanced ? Str(keyboardDetails, "all") : "";
+                        string kbAllIcons = kbEnhanced ? Str(keyboardDetails, "allIcons") : "";
                         foreach (var c in Artwork.Choices) {
-                            string img = (c.id == "keyboard-pc" && !string.IsNullOrEmpty(kbAll)) ? kbAll : LoadStaticGallery(c.id);
+                            string img = (c.id == "keyboard-pc" && !string.IsNullOrEmpty(kbAll)) ? kbAll
+                                : (c.id == "keyboard-icons" && !string.IsNullOrEmpty(kbAllIcons)) ? kbAllIcons
+                                : LoadStaticGallery(c.id);
                             list.Add(new { c.id, c.family, c.label, c.iconCount, all = img });
                         }
                         Reply(id, true, new { galleries = list });

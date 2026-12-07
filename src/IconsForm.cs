@@ -16,7 +16,7 @@ namespace LarpButtonIcons {
     sealed class ArtChoice {public string id{get;set;}public string family{get;set;}public string label{get;set;}public string sha256{get;set;}public int iconCount{get;set;}}
     static class Artwork {
         static List<ArtChoice> choices;
-        public static List<ArtChoice> Choices {get{if(choices==null){using(var zip=ZipFile.OpenRead(Path.Combine(Program.Resources,"art-packs.zip")))using(var stream=new StreamReader(zip.GetEntry("catalog.json").Open()))choices=new JavaScriptSerializer().Deserialize<List<ArtChoice>>(stream.ReadToEnd()).Where(x=>x.family!="Keyboard"||x.id=="keyboard-pc").ToList();}return choices;}}
+        public static List<ArtChoice> Choices {get{if(choices==null){using(var zip=ZipFile.OpenRead(Path.Combine(Program.Resources,"art-packs.zip")))using(var stream=new StreamReader(zip.GetEntry("catalog.json").Open()))choices=new JavaScriptSerializer().Deserialize<List<ArtChoice>>(stream.ReadToEnd()).Where(x=>x.family!="Keyboard"||x.id=="keyboard-pc"||x.id=="keyboard-icons").ToList();}return choices;}}
         public static Bitmap Image(string id,string strip){using(var zip=ZipFile.OpenRead(Path.Combine(Program.Resources,"art-packs.zip")))using(var stream=zip.GetEntry(id+"-"+strip+".png").Open())using(var bitmap=new Bitmap(stream))return new Bitmap(bitmap);}
     }
     sealed class PackCard:Panel {

@@ -7,6 +7,8 @@ static MODULE: AtomicUsize=AtomicUsize::new(0);
 static INIT: Once=Once::new();
 static FOLDER: OnceLock<PathBuf>=OnceLock::new();
 static PRIMARY: AtomicUsize=AtomicUsize::new(0);
+static CHAIN_BASE: AtomicUsize=AtomicUsize::new(0);
+static CHAIN_SIZE: AtomicUsize=AtomicUsize::new(0);
 
 fn folder()->Option<&'static PathBuf> {
     if let Some(path)=FOLDER.get(){return Some(path);}
@@ -19,6 +21,18 @@ fn folder()->Option<&'static PathBuf> {
 unsafe fn load(path:&std::path::Path)->*mut c_void {
     let wide:Vec<_>=path.as_os_str().encode_wide().chain(Some(0)).collect();
     unsafe { LoadLibraryW(wide.as_ptr()) }
+}
+
+unsafe fn image_size(module: *mut c_void) -> usize {
+    if module.is_null() { return 0; }
+    let base = module as *const u8;
+    let mz = unsafe { u16::from_le_bytes([*base, *base.add(1)]) };
+    if mz != 0x5a4d { return 0; }
+    let pe = unsafe { u32::from_le_bytes([*base.add(60), *base.add(61), *base.add(62), *base.add(63)]) } as usize;
+    if pe < 64 || pe > 0x10000 { return 0; }
+    let sig = unsafe { u32::from_le_bytes([*base.add(pe), *base.add(pe + 1), *base.add(pe + 2), *base.add(pe + 3)]) };
+    if sig != 0x4550 { return 0; }
+    unsafe { u32::from_le_bytes([*base.add(pe + 24 + 56), *base.add(pe + 24 + 57), *base.add(pe + 24 + 58), *base.add(pe + 24 + 59)]) } as usize
 }
 
 extern "system" fn initialize() {
@@ -36,20 +50,30 @@ extern "system" fn initialize() {
                 if !module.is_null() && module as usize != MODULE.load(Ordering::Relaxed)
                     && unsafe { GetProcAddress(module,c"CreateDXGIFactory1".as_ptr().cast()).is_some() } {
                     primary=module;
+                    let sz=unsafe { image_size(module) };
+                    if sz>0 {
+                        CHAIN_BASE.store(module as usize,Ordering::Release);
+                        CHAIN_SIZE.store(sz,Ordering::Release);
+                    }
                 } else { tracing::error!("Button Icons: existing DXGI mod could not be loaded; using system DXGI"); }
             }
         }
         PRIMARY.store(primary as usize,Ordering::Release);
-        let resolve=|name:&[u8]|unsafe { GetProcAddress(primary,name.as_ptr()).or_else(||GetProcAddress(real,name.as_ptr())).map_or(0,|f|f as usize) };
-        set_exports(&resolve);
+        let resolve_primary=|name:&[u8]|unsafe { GetProcAddress(primary,name.as_ptr()).or_else(||GetProcAddress(real,name.as_ptr())).map_or(0,|f|f as usize) };
+        let resolve_real=|name:&[u8]|unsafe { GetProcAddress(real,name.as_ptr()).map_or(0,|f|f as usize) };
+        set_exports(&resolve_primary,&resolve_real);
     });
 }
 
 // Every export tail-jumps without guessing undocumented DXGI signatures. All
 // Win64 register/stack arguments, including XMM0..3, survive lazy initialization.
+// If a chained DXGI mod (e.g. Menyoo) calls back into our dxgi.dll, the return
+// address falls inside [CHAIN_BASE .. CHAIN_BASE + CHAIN_SIZE) and we forward
+// directly to System32\dxgi.dll to prevent infinite recursion.
 macro_rules! exports {
-    ($(($name:ident,$slot:ident)),* $(,)?)=>{
+    ($(($name:ident,$slot:ident,$real_slot:ident)),* $(,)?)=>{
         $(static $slot:AtomicUsize=AtomicUsize::new(0);
+        static $real_slot:AtomicUsize=AtomicUsize::new(0);
         #[unsafe(no_mangle)] #[unsafe(naked)]
         pub unsafe extern "system" fn $name(){core::arch::naked_asm!(
             "mov rax, [rip + {slot}]", "test rax, rax", "jnz 2f",
@@ -59,18 +83,36 @@ macro_rules! exports {
             "call {init}",
             "mov rcx, [rsp+0x20]", "mov rdx, [rsp+0x28]", "mov r8, [rsp+0x30]", "mov r9, [rsp+0x38]",
             "movdqu xmm0, [rsp+0x40]", "movdqu xmm1, [rsp+0x50]", "movdqu xmm2, [rsp+0x60]", "movdqu xmm3, [rsp+0x70]",
-            "add rsp, 0x88", "mov rax, [rip + {slot}]", "test rax, rax", "jz 3f", "2:", "jmp rax",
-            "3:", "mov eax, 0x80004001", "ret",slot=sym $slot,init=sym initialize,
+            "add rsp, 0x88", "mov rax, [rip + {slot}]", "test rax, rax", "jz 3f",
+            "2:",
+            "mov r10, [rsp]",
+            "sub r10, [rip + {chain_base}]",
+            "cmp r10, [rip + {chain_size}]",
+            "jae 4f",
+            "mov rax, [rip + {real_slot}]",
+            "test rax, rax",
+            "jz 3f",
+            "4:",
+            "jmp rax",
+            "3:", "mov eax, 0x80004001", "ret",
+            slot=sym $slot, real_slot=sym $real_slot,
+            chain_base=sym CHAIN_BASE, chain_size=sym CHAIN_SIZE,
+            init=sym initialize,
         );})*
-        fn set_exports(resolve:&dyn Fn(&[u8])->usize){$($slot.store(resolve(concat!(stringify!($name),"\0").as_bytes()),Ordering::Release);)*}
+        fn set_exports(resolve_primary:&dyn Fn(&[u8])->usize,resolve_real:&dyn Fn(&[u8])->usize){
+            $(
+                $real_slot.store(resolve_real(concat!(stringify!($name),"\0").as_bytes()),Ordering::Release);
+                $slot.store(resolve_primary(concat!(stringify!($name),"\0").as_bytes()),Ordering::Release);
+            )*
+        }
     };
 }
 exports! {
- (CreateDXGIFactory,F0),(CreateDXGIFactory1,F1),(CreateDXGIFactory2,F2),
- (ApplyCompatResolutionQuirking,F3),(CompatString,F4),(CompatValue,F5),
- (DXGID3D10CreateDevice,F6),(DXGID3D10CreateLayeredDevice,F7),(DXGID3D10GetLayeredDeviceSize,F8),(DXGID3D10RegisterLayers,F9),
- (DXGIDeclareAdapterRemovalSupport,F10),(DXGIDumpJournal,F11),(DXGIGetDebugInterface1,F12),(DXGIReportAdapterConfiguration,F13),
- (PIXBeginCapture,F14),(PIXEndCapture,F15),(PIXGetCaptureState,F16),(SetAppCompatStringPointer,F17),(UpdateHMDEmulationStatus,F18),
+ (CreateDXGIFactory,F0,R0),(CreateDXGIFactory1,F1,R1),(CreateDXGIFactory2,F2,R2),
+ (ApplyCompatResolutionQuirking,F3,R3),(CompatString,F4,R4),(CompatValue,F5,R5),
+ (DXGID3D10CreateDevice,F6,R6),(DXGID3D10CreateLayeredDevice,F7,R7),(DXGID3D10GetLayeredDeviceSize,F8,R8),(DXGID3D10RegisterLayers,F9,R9),
+ (DXGIDeclareAdapterRemovalSupport,F10,R10),(DXGIDumpJournal,F11,R11),(DXGIGetDebugInterface1,F12,R12),(DXGIReportAdapterConfiguration,F13,R13),
+ (PIXBeginCapture,F14,R14),(PIXEndCapture,F15,R15),(PIXGetCaptureState,F16,R16),(SetAppCompatStringPointer,F17,R17),(UpdateHMDEmulationStatus,F18,R18),
 }
 
 #[unsafe(no_mangle)] pub extern "system" fn LarpButtonIconsMarker()->u32{0x00020000}

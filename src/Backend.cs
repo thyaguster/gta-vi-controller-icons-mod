@@ -537,11 +537,14 @@ namespace LarpButtonIcons {
             }
 
             var keyboard = ReadKeyboardProfile(features, engineExe, runtimeRoot, bindingEdit);
-            var art = GtaKeyboard.Keyboard.Generate(keyboard, KeyboardSourceZip(resourcesDir));
+            string kbSource = KeyboardSourceZip(resourcesDir);
+            var art = GtaKeyboard.Keyboard.Generate(keyboard, kbSource, false);
+            var artIcons = GtaKeyboard.Keyboard.Generate(keyboard, kbSource, true);
             var details = new Dictionary<string, object> {
                 { "mode", keyboard.mode }, { "enhanced", keyboard.enhanced }, { "inputSchema", keyboard.inputSchema },
                 { "source", keyboard.source }, { "controlsPath", keyboard.controlsPath }, { "controlsSha256", keyboard.controlsSha256 },
                 { "rows", keyboard.rows }, { "face", art.face }, { "controls", art.controls }, { "all", art.all },
+                { "faceIcons", artIcons.face }, { "controlsIcons", artIcons.controls }, { "allIcons", artIcons.all },
                 { "inputModeSummary", inputModeSummary }, { "inputModeWarning", inputModeWarning }
             };
             return new Dictionary<string, object> {
@@ -616,13 +619,13 @@ namespace LarpButtonIcons {
             byte[] artBytes = null;
             string actualArtHash = "";
             GtaKeyboard.Profile keyboard = null;
-            if (style == "Keyboard" && (artPack == "keyboard-auto" || artPack == "keyboard-pc" || artPack == "keyboard-white")) {
+            if (style == "Keyboard" && (artPack == "keyboard-auto" || artPack == "keyboard-pc" || artPack == "keyboard-icons" || artPack == "keyboard-white")) {
                 keyboard = ReadKeyboardProfile(features, engineExe, runtimeRoot, bindingEdit);
-                if (artPack == "keyboard-pc" && !keyboard.enhanced)
+                if ((artPack == "keyboard-pc" || artPack == "keyboard-icons") && !keyboard.enhanced)
                     throw new InvalidOperationException("This engine lacks PC keyboard/mouse support (or bindings.ini is missing). Select a compatible Larp or Darner engine to install keyboard/mouse icons.");
                 if (artPack == "keyboard-white" && keyboard.enhanced)
                     throw new InvalidOperationException("This Enhanced engine uses PC bindings. Choose Auto or PC to generate matching icons.");
-                var generated = GtaKeyboard.Keyboard.Generate(keyboard, KeyboardSourceZip(resourcesDir));
+                var generated = GtaKeyboard.Keyboard.Generate(keyboard, KeyboardSourceZip(resourcesDir), artPack == "keyboard-icons");
                 artBytes = generated.pack;
                 actualArtHash = generated.sha256;
             } else if (!string.IsNullOrEmpty(artPack)) {

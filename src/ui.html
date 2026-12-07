@@ -310,6 +310,7 @@
   .variant-btn.selected.accent-xbox { background: var(--vice-mint); }
   .variant-btn.selected.accent-ps { background: var(--vice-indigo); }
   .variant-btn.selected.accent-switch { background: var(--vice-coral); }
+  .variant-btn.selected.accent-kb { background: var(--vice-pink); }
   .kb-tagline {
     font-size: 10.5px;
     font-weight: 700;
@@ -834,14 +835,9 @@
         state.selectedPack[f.family] = familyChoices[0].id;
       }
 
-      let variantsHtml = '';
-      if (f.family === 'Keyboard') {
-        variantsHtml = `<span class="kb-tagline">PC INPUT · KENNEY KEYCAPS</span>`;
-      } else {
-        variantsHtml = familyChoices.map(c =>
-          `<button class="variant-btn" data-family="${f.family}" data-pack="${c.id}">${shortLabel(c.label)}</button>`
-        ).join('');
-      }
+      const variantsHtml = familyChoices.map(c =>
+        `<button class="variant-btn" data-family="${f.family}" data-pack="${c.id}">${shortLabel(c.label)}</button>`
+      ).join('');
 
       card.innerHTML = `
         <div class="card-head">
@@ -878,6 +874,10 @@
     const kp = state.keyboardProfile;
     if (kp && (packId === 'keyboard-auto' || (packId === 'keyboard-pc' && kp.enhanced))) {
       if (kp[stripName]) return 'data:image/png;base64,' + kp[stripName];
+    }
+    if (kp && packId === 'keyboard-icons' && kp.enhanced) {
+      const iconKey = stripName + 'Icons';
+      if (kp[iconKey]) return 'data:image/png;base64,' + kp[iconKey];
     }
     const key = packId + '-' + stripName;
     return state.staticStrips[key] ? 'data:image/png;base64,' + state.staticStrips[key] : '';

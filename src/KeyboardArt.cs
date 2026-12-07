@@ -217,13 +217,22 @@ namespace GtaKeyboard {
             if(key.StartsWith("0X")){int vk;if(Int32.TryParse(key.Substring(2),System.Globalization.NumberStyles.HexNumber,null,out vk)){if(vk>=65&&vk<=90||vk>=48&&vk<=57)return ((char)vk).ToString();var lookup=new Dictionary<int,string>{{1,"Mouse1"},{2,"Mouse2"},{4,"Mouse3"},{5,"Mouse4"},{6,"Mouse5"},{8,"Backspace"},{9,"Tab"},{13,"Enter"},{16,"Shift"},{17,"Ctrl"},{18,"Alt"},{27,"Esc"},{32,"Space"},{37,"Left"},{38,"Up"},{39,"Right"},{40,"Down"}};string value;if(vk<0||vk>255)return null;if(lookup.TryGetValue(vk,out value))return value;if(vk>=112&&vk<=123)return "F"+(vk-111);if(vk>=96&&vk<=105)return "Num"+(vk-96);if(vk>=160&&vk<=161)return "Shift";if(vk>=162&&vk<=163)return "Ctrl";if(vk>=164&&vk<=165)return "Alt";return "0x"+vk.ToString("X2");}}
             switch(key){case "ENTER":case "RETURN":return "Enter";case "ESC":case "ESCAPE":return "Esc";case "BACK":case "BACKSPACE":return "Backspace";case "SHIFT":case "LSHIFT":case "RSHIFT":return "Shift";case "CTRL":case "CONTROL":case "LCTRL":case "RCTRL":case "LCONTROL":case "RCONTROL":return "Ctrl";case "ALT":case "LALT":case "RALT":return "Alt";case "SPACE":case "SPACEBAR":return "Space";case "TAB":return "Tab";case "UP":return "Up";case "DOWN":return "Down";case "LEFT":return "Left";case "RIGHT":return "Right";case "CAPSLOCK":return "CapsLock";case "MOUSE1":case "LMB":return "Mouse1";case "MOUSE2":case "RMB":return "Mouse2";case "MOUSE3":case "MMB":return "Mouse3";case "MOUSE4":return "Mouse4";case "MOUSE5":return "Mouse5";default:return null;}
         }
-        static string Asset(string key){
+        static string Asset(string key,bool symbolIcons=false){
             if(key=="WheelUp")return "mouse_scroll_up";if(key=="WheelDown")return "mouse_scroll_down";
+            if(symbolIcons){
+                switch(key){
+                    case "Enter":return "keyboard_return";
+                    case "Tab":return "keyboard_tab_icon";
+                    case "Shift":return "keyboard_shift_icon";
+                    case "Space":return "keyboard_space_icon";
+                    case "Backspace":return "keyboard_backspace_icon";
+                }
+            }
             // mouse_scroll highlights the wheel without arrows: wheel CLICK,
             // distinct from the separate mouse_scroll_up/down motion artwork.
             switch(key){case "Up":return "keyboard_arrow_up";case "Down":return "keyboard_arrow_down";case "Left":return "keyboard_arrow_left";case "Right":return "keyboard_arrow_right";case "Esc":return "keyboard_escape";case "Mouse1":return "mouse_left";case "Mouse2":return "mouse_right";case "Mouse3":return "mouse_scroll";case "Mouse4":return "mouse_side_back";case "Mouse5":return "mouse_side_forward";case "MouseMove":return "mouse_move";default:return "keyboard_"+key.ToLowerInvariant();}
         }
-        static Bitmap Icon(ZipArchive zip,string[] keys,int size=64){
+        static Bitmap Icon(ZipArchive zip,string[] keys,int size=64,bool symbolIcons=false){
             var target=new Bitmap(size,size,PixelFormat.Format32bppArgb);
             using(var g=Graphics.FromImage(target)){
                 g.InterpolationMode=InterpolationMode.HighQualityBicubic;g.SmoothingMode=SmoothingMode.HighQuality;g.PixelOffsetMode=PixelOffsetMode.HighQuality;g.TextRenderingHint=System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
@@ -240,10 +249,11 @@ namespace GtaKeyboard {
                 for(int i=0;i<count;i++){
                     string key=keys[i];
                     bool isMouse=key.StartsWith("Mouse",StringComparison.Ordinal)||key=="WheelUp"||key=="WheelDown";
-                    bool isWideKey=key=="Shift"||key=="Ctrl"||key=="Tab"||key=="Backspace"||key=="Enter";
+                    bool isWideKey=key=="Shift"||key=="Ctrl"||key=="Backspace"||key=="Enter"||(key=="Tab"&&!symbolIcons);
+                    bool isWideSpace=key=="Space"&&!symbolIcons;
                     RectangleF box;
                     if(count==1){
-                        float pad=isMouse?mousePad:(key=="Space"?spacePad:(isWideKey?wideKeyPad:squareKeyPad));
+                        float pad=isMouse?mousePad:(isWideSpace?spacePad:(isWideKey?wideKeyPad:squareKeyPad));
                         box=new RectangleF(pad,pad,size-pad*2f,size-pad*2f);
                     }else if(count==2){
                         float gap=Math.Max(1.5f,size/32f);
@@ -254,7 +264,7 @@ namespace GtaKeyboard {
                         float cell=(multiSize-gap)/2f;
                         box=new RectangleF(multiPad+(i%2)*(cell+gap),multiPad+(i/2)*(cell+gap),cell,cell);
                     }
-                    var e=zip.GetEntry("key/"+Asset(key)+".png");
+                    var e=zip.GetEntry("key/"+Asset(key,symbolIcons)+".png");
                     if(e!=null)using(var stream=e.Open())using(var b=new Bitmap(stream)){
                         int l=b.Width,t=b.Height,r=0,bottom=0;for(int y=0;y<b.Height;y++)for(int x=0;x<b.Width;x++)if(b.GetPixel(x,y).A>15){l=Math.Min(l,x);r=Math.Max(r,x+1);t=Math.Min(t,y);bottom=Math.Max(bottom,y+1);}
                         if(r>l&&bottom>t){float scale=Math.Min(box.Width/(r-l),box.Height/(bottom-t));var dst=new RectangleF(box.X+(box.Width-(r-l)*scale)/2f,box.Y+(box.Height-(bottom-t)*scale)/2f,(r-l)*scale,(bottom-t)*scale);g.DrawImage(b,dst,new Rectangle(l,t,r-l,bottom-t),GraphicsUnit.Pixel);}
@@ -262,7 +272,8 @@ namespace GtaKeyboard {
                 }
             }return target;
         }
-        public static Art Generate(Profile profile,string sourceZip){
+        public static Art Generate(Profile profile,string sourceZip){return Generate(profile,sourceZip,false);}
+        public static Art Generate(Profile profile,string sourceZip,bool symbolIcons){
             var previews=new Dictionary<int,Bitmap>();byte[] bytes;
             try{
                 using(var zip=ZipFile.OpenRead(sourceZip))using(var stream=new MemoryStream())using(var w=new BinaryWriter(stream)){
@@ -271,8 +282,8 @@ namespace GtaKeyboard {
                     // mouse buttons; keep keyboard alternatives in the drawer.
                     foreach(int n in Numbers){
                         var display=DisplayKeys(profile,n);
-                        using(var image=Icon(zip,display,64)){Bitmap drawn;WriteIcon(w,n,image,out drawn);drawn.Dispose();}
-                        previews.Add(n,Icon(zip,display,128));
+                        using(var image=Icon(zip,display,64,symbolIcons)){Bitmap drawn;WriteIcon(w,n,image,out drawn);drawn.Dispose();}
+                        previews.Add(n,Icon(zip,display,128,symbolIcons));
                     }bytes=stream.ToArray();
                 }
                 var result=new Art{pack=bytes,sha256=Hash(bytes)};
