@@ -12,7 +12,9 @@ A standalone Windows installer and DXGI artwork-replacement mod for **GTA VI (Xb
 4. Pick your preferred style (**Xbox**, **PlayStation**, **Switch**, or **Keyboard + Mouse**) and click **Install**.
 5. **Start the game** using your usual launcher (or click **Launch Game** to launch directly in Keyboard + Mouse mode).
 
-> **Need to undo?** Close the game and click **Restore Original** — your original DXGI / Menyoo DLL is restored byte-for-byte while keeping your saves, caches, and edited bindings intact.
+> **Need to undo?** Close the game and click **Restore Icons** — your original DXGI / Menyoo DLL is restored byte-for-byte while keeping your saves, caches, and edited bindings intact.
+>
+> **Updating Menyoo or another `dxgi.dll` mod?** If a mod update overwrites `dxgi.dll`, just close the game, open this installer, and click **Install** again — it will automatically detect, back up, and re-chain the updated `dxgi.dll` with your button icons.
 
 ---
 
