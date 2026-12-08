@@ -21,7 +21,14 @@ A standalone Windows installer and DXGI artwork-replacement mod for **GTA VI (Xb
 ## Screenshots
 
 ### Main Installer (WebView2 · GTA VI Vice Theme)
-![GTA VI Controller Icons Mod — Main Installer](docs/installer-main.png)
+
+| White / Solid / Text | Outline / Icons |
+| --- | --- |
+| ![Main Installer — White / Solid / Text](docs/installer-main.png) | ![Main Installer — Outline / Icons](docs/installer-ui-2.png) |
+
+| Color / Pink | Ring / Classic / Mint |
+| --- | --- |
+| ![Main Installer — Color / Pink](docs/installer-ui-3.png) | ![Main Installer — Ring / Classic / Mint](docs/installer-ui-4.png) |
 
 ### All Icons Comparison Grid
 ![All Available GTA VI Button Icons](docs/all-icons.png)
