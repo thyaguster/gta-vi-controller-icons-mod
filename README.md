@@ -47,6 +47,10 @@ A standalone Windows installer and DXGI artwork-replacement mod for **GTA VI (Xb
 | --- | --- |
 | ![Xbox Color Ring In-Game](docs/ingame/xbox-ring.jpg) | ![Keyboard + Mouse Icons In-Game](docs/ingame/keyboard-icons.jpg) |
 
+| Keyboard + Mouse (Pink) | Keyboard + Mouse (Mint) |
+| --- | --- |
+| ![Keyboard + Mouse Pink In-Game](docs/ingame/keyboard-pink.jpg) | ![Keyboard + Mouse Mint In-Game](docs/ingame/keyboard-mint.jpg) |
+
 ---
 
 ## Included Icon Packs
