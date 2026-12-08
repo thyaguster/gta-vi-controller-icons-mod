@@ -541,14 +541,14 @@ namespace LarpButtonIcons {
             var art = GtaKeyboard.Keyboard.Generate(keyboard, kbSource, "text");
             var artIcons = GtaKeyboard.Keyboard.Generate(keyboard, kbSource, "icons");
             var artPink = GtaKeyboard.Keyboard.Generate(keyboard, kbSource, "pink");
-            var artCoral = GtaKeyboard.Keyboard.Generate(keyboard, kbSource, "coral");
+            var artMint = GtaKeyboard.Keyboard.Generate(keyboard, kbSource, "mint");
             var details = new Dictionary<string, object> {
                 { "mode", keyboard.mode }, { "enhanced", keyboard.enhanced }, { "inputSchema", keyboard.inputSchema },
                 { "source", keyboard.source }, { "controlsPath", keyboard.controlsPath }, { "controlsSha256", keyboard.controlsSha256 },
                 { "rows", keyboard.rows }, { "face", art.face }, { "controls", art.controls }, { "all", art.all },
                 { "faceIcons", artIcons.face }, { "controlsIcons", artIcons.controls }, { "allIcons", artIcons.all },
                 { "facePink", artPink.face }, { "controlsPink", artPink.controls }, { "allPink", artPink.all },
-                { "faceCoral", artCoral.face }, { "controlsCoral", artCoral.controls }, { "allCoral", artCoral.all },
+                { "faceMint", artMint.face }, { "controlsMint", artMint.controls }, { "allMint", artMint.all },
                 { "inputModeSummary", inputModeSummary }, { "inputModeWarning", inputModeWarning }
             };
             return new Dictionary<string, object> {
@@ -623,13 +623,13 @@ namespace LarpButtonIcons {
             byte[] artBytes = null;
             string actualArtHash = "";
             GtaKeyboard.Profile keyboard = null;
-            if (style == "Keyboard" && (artPack == "keyboard-auto" || artPack == "keyboard-pc" || artPack == "keyboard-icons" || artPack == "keyboard-pink" || artPack == "keyboard-coral" || artPack == "keyboard-white")) {
+            if (style == "Keyboard" && (artPack == "keyboard-auto" || artPack == "keyboard-pc" || artPack == "keyboard-icons" || artPack == "keyboard-pink" || artPack == "keyboard-mint" || artPack == "keyboard-white")) {
                 keyboard = ReadKeyboardProfile(features, engineExe, runtimeRoot, bindingEdit);
-                if ((artPack == "keyboard-pc" || artPack == "keyboard-icons" || artPack == "keyboard-pink" || artPack == "keyboard-coral") && !keyboard.enhanced)
+                if ((artPack == "keyboard-pc" || artPack == "keyboard-icons" || artPack == "keyboard-pink" || artPack == "keyboard-mint") && !keyboard.enhanced)
                     throw new InvalidOperationException("This engine lacks PC keyboard/mouse support (or bindings.ini is missing). Select a compatible Larp or Darner engine to install keyboard/mouse icons.");
                 if (artPack == "keyboard-white" && keyboard.enhanced)
                     throw new InvalidOperationException("This Enhanced engine uses PC bindings. Choose Auto or PC to generate matching icons.");
-                string kbTheme = artPack == "keyboard-icons" ? "icons" : artPack == "keyboard-pink" ? "pink" : artPack == "keyboard-coral" ? "coral" : "text";
+                string kbTheme = artPack == "keyboard-icons" ? "icons" : artPack == "keyboard-pink" ? "pink" : artPack == "keyboard-mint" ? "mint" : "text";
                 var generated = GtaKeyboard.Keyboard.Generate(keyboard, KeyboardSourceZip(resourcesDir), kbTheme);
                 artBytes = generated.pack;
                 actualArtHash = generated.sha256;

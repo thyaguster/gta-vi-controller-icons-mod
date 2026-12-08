@@ -16,7 +16,7 @@ namespace LarpButtonIcons {
     sealed class ArtChoice {public string id{get;set;}public string family{get;set;}public string label{get;set;}public string sha256{get;set;}public int iconCount{get;set;}}
     static class Artwork {
         static List<ArtChoice> choices;
-        public static List<ArtChoice> Choices {get{if(choices==null){using(var zip=ZipFile.OpenRead(Path.Combine(Program.Resources,"art-packs.zip")))using(var stream=new StreamReader(zip.GetEntry("catalog.json").Open()))choices=new JavaScriptSerializer().Deserialize<List<ArtChoice>>(stream.ReadToEnd()).Where(x=>x.family!="Keyboard"||x.id=="keyboard-pc"||x.id=="keyboard-icons"||x.id=="keyboard-pink"||x.id=="keyboard-coral").ToList();}return choices;}}
+        public static List<ArtChoice> Choices {get{if(choices==null){using(var zip=ZipFile.OpenRead(Path.Combine(Program.Resources,"art-packs.zip")))using(var stream=new StreamReader(zip.GetEntry("catalog.json").Open()))choices=new JavaScriptSerializer().Deserialize<List<ArtChoice>>(stream.ReadToEnd()).Where(x=>x.family!="Keyboard"||x.id=="keyboard-pc"||x.id=="keyboard-icons"||x.id=="keyboard-pink"||x.id=="keyboard-mint").ToList();}return choices;}}
         public static Bitmap Image(string id,string strip){using(var zip=ZipFile.OpenRead(Path.Combine(Program.Resources,"art-packs.zip")))using(var stream=zip.GetEntry(id+"-"+strip+".png").Open())using(var bitmap=new Bitmap(stream))return new Bitmap(bitmap);}
     }
     sealed class PackCard:Panel {
@@ -47,7 +47,7 @@ namespace LarpButtonIcons {
         }
         public void Select(string id){Selected=id;foreach(var pair in variants){pair.Value.BackColor=pair.Key==id?accent:InstallerForm.Tile;pair.Value.ForeColor=pair.Key==id?Color.White:InstallerForm.Muted;}
             foreach(var pair in new[]{Tuple.Create(face,"face"),Tuple.Create(controls,"controls")}){var old=pair.Item1.Image;Bitmap picture=null;
-                string dynKey=id=="keyboard-auto"||(id=="keyboard-pc"&&enhanced)?pair.Item2:(enhanced&&id=="keyboard-icons"?pair.Item2+"Icons":(enhanced&&id=="keyboard-pink"?pair.Item2+"Pink":(enhanced&&id=="keyboard-coral"?pair.Item2+"Coral":null)));
+                string dynKey=id=="keyboard-auto"||(id=="keyboard-pc"&&enhanced)?pair.Item2:(enhanced&&id=="keyboard-icons"?pair.Item2+"Icons":(enhanced&&id=="keyboard-pink"?pair.Item2+"Pink":(enhanced&&id=="keyboard-mint"?pair.Item2+"Mint":null)));
                 if(keyboardProfile!=null&&dynKey!=null){object encoded;if(keyboardProfile.TryGetValue(dynKey,out encoded))using(var stream=new MemoryStream(Convert.FromBase64String(Convert.ToString(encoded))))using(var bitmap=new Bitmap(stream))picture=new Bitmap(bitmap);}
                 pair.Item1.Image=picture??Artwork.Image(id,pair.Item2);if(old!=null)old.Dispose();}SetBusy(busy,supported);}
         public void SetProfile(Dictionary<string,object> profile){keyboardProfile=profile;enhanced=profile.ContainsKey("enhanced")&&(bool)profile["enhanced"];Select(Selected);}
@@ -172,7 +172,7 @@ namespace LarpButtonIcons {
             var panel=new Panel{Dock=DockStyle.Fill,AutoScroll=true};var picture=new PictureBox{Location=new Point(12,12),SizeMode=PictureBoxSizeMode.AutoSize};panel.Controls.Add(picture);dialog.Controls.Add(panel);dialog.Controls.Add(select);
             select.SelectedIndexChanged+=delegate{var old=picture.Image;var choice=Artwork.Choices[select.SelectedIndex];Bitmap current=null;
                 bool enh=keyboardDetails!=null&&(bool)keyboardDetails["enhanced"];
-                string allKey=keyboardDetails!=null?(choice.id=="keyboard-auto"||(choice.id=="keyboard-pc"&&enh)?"all":(enh&&choice.id=="keyboard-icons"?"allIcons":(enh&&choice.id=="keyboard-pink"?"allPink":(enh&&choice.id=="keyboard-coral"?"allCoral":null)))):null;
+                string allKey=keyboardDetails!=null?(choice.id=="keyboard-auto"||(choice.id=="keyboard-pc"&&enh)?"all":(enh&&choice.id=="keyboard-icons"?"allIcons":(enh&&choice.id=="keyboard-pink"?"allPink":(enh&&choice.id=="keyboard-mint"?"allMint":null)))):null;
                 if(allKey!=null&&keyboardDetails.ContainsKey(allKey))using(var stream=new MemoryStream(Convert.FromBase64String(Convert.ToString(keyboardDetails[allKey]))))using(var image=new Bitmap(stream))current=new Bitmap(image);
                 picture.Image=current??Artwork.Image(choice.id,"all");if(old!=null)old.Dispose();};select.SelectedIndex=0;dialog.ShowDialog(this);if(picture.Image!=null)picture.Image.Dispose();}}
     }

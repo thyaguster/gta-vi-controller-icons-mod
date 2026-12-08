@@ -274,12 +274,12 @@ namespace LarpButtonIcons {
                         string kbAll = kbEnhanced ? Str(keyboardDetails, "all") : "";
                         string kbAllIcons = kbEnhanced ? Str(keyboardDetails, "allIcons") : "";
                         string kbAllPink = kbEnhanced ? Str(keyboardDetails, "allPink") : "";
-                        string kbAllCoral = kbEnhanced ? Str(keyboardDetails, "allCoral") : "";
+                        string kbAllMint = kbEnhanced ? Str(keyboardDetails, "allMint") : "";
                         foreach (var c in Artwork.Choices) {
                             string img = (c.id == "keyboard-pc" && !string.IsNullOrEmpty(kbAll)) ? kbAll
                                 : (c.id == "keyboard-icons" && !string.IsNullOrEmpty(kbAllIcons)) ? kbAllIcons
                                 : (c.id == "keyboard-pink" && !string.IsNullOrEmpty(kbAllPink)) ? kbAllPink
-                                : (c.id == "keyboard-coral" && !string.IsNullOrEmpty(kbAllCoral)) ? kbAllCoral
+                                : (c.id == "keyboard-mint" && !string.IsNullOrEmpty(kbAllMint)) ? kbAllMint
                                 : LoadStaticGallery(c.id);
                             list.Add(new { c.id, c.family, c.label, c.iconCount, all = img });
                         }

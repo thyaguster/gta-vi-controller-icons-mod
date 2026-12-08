@@ -316,8 +316,8 @@ function Inspect-Selection{
     }else{
         $inputModeSummary='Legacy Larp (controller packs only)'
     }
-    $keyboard=Keyboard-Profile;$kbSource=Keyboard-SourceZip;$art=[GtaKeyboard.Keyboard]::Generate($keyboard,$kbSource,'text');$artIcons=[GtaKeyboard.Keyboard]::Generate($keyboard,$kbSource,'icons');$artPink=[GtaKeyboard.Keyboard]::Generate($keyboard,$kbSource,'pink');$artCoral=[GtaKeyboard.Keyboard]::Generate($keyboard,$kbSource,'coral')
-    $details=@{mode=$keyboard.mode;enhanced=$keyboard.enhanced;inputSchema=$keyboard.inputSchema;source=$keyboard.source;controlsPath=$keyboard.controlsPath;controlsSha256=$keyboard.controlsSha256;rows=$keyboard.rows;face=$art.face;controls=$art.controls;all=$art.all;faceIcons=$artIcons.face;controlsIcons=$artIcons.controls;allIcons=$artIcons.all;facePink=$artPink.face;controlsPink=$artPink.controls;allPink=$artPink.all;faceCoral=$artCoral.face;controlsCoral=$artCoral.controls;allCoral=$artCoral.all;inputModeSummary=$inputModeSummary;inputModeWarning=$inputModeWarning}
+    $keyboard=Keyboard-Profile;$kbSource=Keyboard-SourceZip;$art=[GtaKeyboard.Keyboard]::Generate($keyboard,$kbSource,'text');$artIcons=[GtaKeyboard.Keyboard]::Generate($keyboard,$kbSource,'icons');$artPink=[GtaKeyboard.Keyboard]::Generate($keyboard,$kbSource,'pink');$artMint=[GtaKeyboard.Keyboard]::Generate($keyboard,$kbSource,'mint')
+    $details=@{mode=$keyboard.mode;enhanced=$keyboard.enhanced;inputSchema=$keyboard.inputSchema;source=$keyboard.source;controlsPath=$keyboard.controlsPath;controlsSha256=$keyboard.controlsSha256;rows=$keyboard.rows;face=$art.face;controls=$art.controls;all=$art.all;faceIcons=$artIcons.face;controlsIcons=$artIcons.controls;allIcons=$artIcons.all;facePink=$artPink.face;controlsPink=$artPink.controls;allPink=$artPink.all;faceMint=$artMint.face;controlsMint=$artMint.controls;allMint=$artMint.all;inputModeSummary=$inputModeSummary;inputModeWarning=$inputModeWarning}
     $hasInputBackup=Test-Path -LiteralPath $p.InputManifest -PathType Leaf
     @{ok=$true;supported=$supported;engineKind=$EngineFeatures.engineKind;engineExe=$EngineExe;runtimeRoot=$RuntimeRoot;gameExe=$GameExe;keyboardProfile=$details;darnerSettings=$darnerSettings;inputModeSummary=$inputModeSummary;inputModeWarning=$inputModeWarning;hasInputBackup=$hasInputBackup;installed=[bool]($state -and $state.installed);installedStyle=if($state){$state.style}else{''};installedArtPack=if($state){$state.artPack}else{''};message=$message;launcher=$p.Launcher}
 }
@@ -378,11 +378,11 @@ function Apply-Selection{
     }
     $artBytes=$null
     $keyboard=$null
-    if($Style -eq 'Keyboard' -and $ArtPack -in @('keyboard-auto','keyboard-pc','keyboard-icons','keyboard-pink','keyboard-coral','keyboard-white')){
+    if($Style -eq 'Keyboard' -and $ArtPack -in @('keyboard-auto','keyboard-pc','keyboard-icons','keyboard-pink','keyboard-mint','keyboard-white')){
         $keyboard=Keyboard-Profile
-        if($ArtPack -in @('keyboard-pc','keyboard-icons','keyboard-pink','keyboard-coral') -and -not $keyboard.enhanced){throw 'This engine lacks PC keyboard/mouse support (or bindings.ini is missing). Select a compatible Larp or Darner engine to install keyboard/mouse icons.'}
+        if($ArtPack -in @('keyboard-pc','keyboard-icons','keyboard-pink','keyboard-mint') -and -not $keyboard.enhanced){throw 'This engine lacks PC keyboard/mouse support (or bindings.ini is missing). Select a compatible Larp or Darner engine to install keyboard/mouse icons.'}
         if($ArtPack -eq 'keyboard-white' -and $keyboard.enhanced){throw 'This Enhanced engine uses PC bindings. Choose Auto or PC to generate matching icons.'}
-        $kbTheme=switch($ArtPack){'keyboard-icons'{ 'icons' }'keyboard-pink'{ 'pink' }'keyboard-coral'{ 'coral' }default{ 'text' }}
+        $kbTheme=switch($ArtPack){'keyboard-icons'{ 'icons' }'keyboard-pink'{ 'pink' }'keyboard-mint'{ 'mint' }default{ 'text' }}
         $generated=[GtaKeyboard.Keyboard]::Generate($keyboard,(Keyboard-SourceZip),$kbTheme);$artBytes=$generated.pack;$actual=$generated.sha256
     }elseif($ArtPack){
         Add-Type -AssemblyName System.IO.Compression.FileSystem

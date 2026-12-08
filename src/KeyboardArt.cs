@@ -236,18 +236,18 @@ namespace GtaKeyboard {
         // which controller slot it is bound to.
         static Color ThemeCap(string theme){
             switch(theme){
-                case "pink":return Color.FromArgb(255,236,114,208);  // Vice Pink
-                case "coral":return Color.FromArgb(255,244,102,128); // Vice Coral
+                case "pink":return Color.FromArgb(255,236,114,208); // Vice Pink
+                case "mint":return Color.FromArgb(255,64,228,196);  // Vice Mint
                 default:return Color.Empty;
             }
         }
-        static Bitmap RecolorSprite(Bitmap src,Color capColor,Color symColor,bool isMouse,Color mouseHighlight){
+        static Bitmap RecolorSprite(Bitmap src,Color capColor,Color symColor,bool isMouse){
             int w=src.Width,h=src.Height;
             var outBmp=new Bitmap(w,h,PixelFormat.Format32bppArgb);
             if(isMouse){
                 for(int y=0;y<h;y++)for(int x=0;x<w;x++){
                     var c=src.GetPixel(x,y);if(c.A<16)continue;
-                    if(c.R>170&&c.G<110&&c.B<110)outBmp.SetPixel(x,y,mouseHighlight.IsEmpty?c:Color.FromArgb(c.A,mouseHighlight.R,mouseHighlight.G,mouseHighlight.B));
+                    if(c.R>170&&c.G<110&&c.B<110)outBmp.SetPixel(x,y,c);
                     else outBmp.SetPixel(x,y,Color.FromArgb(c.A,capColor.R,capColor.G,capColor.B));
                 }
                 return outBmp;
@@ -303,8 +303,6 @@ namespace GtaKeyboard {
                 float multiSize=size-multiPad*2f;
                 Color themeCap=ThemeCap(theme);
                 Color darkSym=Color.FromArgb(255,24,22,32);
-                // Red mouse highlight disappears on coral; use the dark symbol color there.
-                Color mouseHighlight=theme=="coral"?darkSym:Color.Empty;
                 for(int i=0;i<count;i++){
                     string key=keys[i];
                     bool isMouse=key.StartsWith("Mouse",StringComparison.Ordinal)||key=="WheelUp"||key=="WheelDown";
@@ -328,7 +326,7 @@ namespace GtaKeyboard {
                         Bitmap b=raw;
                         bool ownsB=false;
                         if(!themeCap.IsEmpty){
-                            b=RecolorSprite(raw,themeCap,darkSym,isMouse,mouseHighlight);ownsB=true;
+                            b=RecolorSprite(raw,themeCap,darkSym,isMouse);ownsB=true;
                         }
                         try{
                             int l=b.Width,t=b.Height,r=0,bottom=0;for(int y=0;y<b.Height;y++)for(int x=0;x<b.Width;x++)if(b.GetPixel(x,y).A>15){l=Math.Min(l,x);r=Math.Max(r,x+1);t=Math.Min(t,y);bottom=Math.Max(bottom,y+1);}
@@ -347,7 +345,7 @@ namespace GtaKeyboard {
         public static Art Generate(Profile profile,string sourceZip,bool symbolIcons){return Generate(profile,sourceZip,symbolIcons?"icons":"text");}
         public static Art Generate(Profile profile,string sourceZip,string theme){
             string mode=String.IsNullOrEmpty(theme)?"text":theme.ToLowerInvariant();
-            bool symbolIcons=mode=="icons"||mode=="pink"||mode=="coral";
+            bool symbolIcons=mode=="icons"||mode=="pink"||mode=="mint";
             var previews=new Dictionary<int,Bitmap>();byte[] bytes;
             try{
                 using(var zip=ZipFile.OpenRead(sourceZip))using(var stream=new MemoryStream())using(var w=new BinaryWriter(stream)){

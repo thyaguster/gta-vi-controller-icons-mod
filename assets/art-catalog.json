@@ -98,11 +98,11 @@
         "sha256":  "5971b71100dbb4523f3ca1190129fd30693a3ceb2bac00747277c4e8345d57ed"
     },
     {
-        "label":  "Coral",
+        "label":  "Mint",
         "family":  "Keyboard",
-        "id":  "keyboard-coral",
+        "id":  "keyboard-mint",
         "iconCount":  38,
-        "sha256":  "e452fc105a949947f59114dff3cb80b4bd42defad0ac4eeb8beef032e0f7f2d6"
+        "sha256":  "4c90e521f22ad292da92e8be054c7a9f7378bf39c9e2a7b5b4b813184aa759d2"
     },
     {
         "id":  "keyboard-white",
