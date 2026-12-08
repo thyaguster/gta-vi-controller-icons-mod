@@ -22,6 +22,7 @@ namespace LarpButtonIcons {
     sealed class PackCard:Panel {
         public readonly string Family;public string Selected;
         public readonly UiButton Install=new UiButton();
+        readonly string defaultInstallText;
         readonly PictureBox face=new PictureBox(),controls=new PictureBox();
         readonly Label controlCaption;
         Dictionary<string,object> keyboardProfile;
@@ -41,7 +42,8 @@ namespace LarpButtonIcons {
             column.Controls.Add(InstallerForm.Label("FACE BUTTONS / SHOULDERS",7,false,true),0,2);column.Controls.Add(face,0,3);
             controlCaption=InstallerForm.Label(family=="Keyboard"?"KEYS USED BY ENGINE":"TRIGGERS / STICKS / MENU",7,false,true);column.Controls.Add(controlCaption,0,4);column.Controls.Add(controls,0,5);
             foreach(var box in new[]{face,controls}){box.Dock=DockStyle.Fill;box.SizeMode=PictureBoxSizeMode.Zoom;box.Margin=Padding.Empty;}
-            InstallerForm.Style(Install,family=="Keyboard"?"Install KB + Mouse Icons":"Install "+family+" Icons",accent);Install.Dock=DockStyle.Fill;Install.Margin=new Padding(0,7,0,0);Install.Enabled=false;column.Controls.Add(Install,0,6);
+            defaultInstallText=family=="Keyboard"?"Install KB + Mouse Icons":"Install "+family+" Icons";
+            InstallerForm.Style(Install,defaultInstallText,accent);Install.Dock=DockStyle.Fill;Install.Margin=new Padding(0,7,0,0);Install.Enabled=false;column.Controls.Add(Install,0,6);
             foreach(Control item in column.Controls)if(item is Label)item.Margin=Padding.Empty;
             Select(Artwork.Choices.First(x=>x.family==family).id);
         }
@@ -51,9 +53,11 @@ namespace LarpButtonIcons {
                 if(keyboardProfile!=null&&dynKey!=null){object encoded;if(keyboardProfile.TryGetValue(dynKey,out encoded))using(var stream=new MemoryStream(Convert.FromBase64String(Convert.ToString(encoded))))using(var bitmap=new Bitmap(stream))picture=new Bitmap(bitmap);}
                 pair.Item1.Image=picture??Artwork.Image(id,pair.Item2);if(old!=null)old.Dispose();}SetBusy(busy,supported);}
         public void SetProfile(Dictionary<string,object> profile){keyboardProfile=profile;enhanced=profile.ContainsKey("enhanced")&&(bool)profile["enhanced"];Select(Selected);}
-        public void SetBusy(bool value,bool compatible){busy=value;supported=compatible;
+        public void SetBusy(bool value,bool compatible,bool needsReinstall=false){busy=value;supported=compatible;
             bool matches=Family!="Keyboard"||enhanced;
             Install.Enabled=!busy&&supported&&matches;foreach(var button in variants.Values)button.Enabled=!busy;
+            Install.Text=needsReinstall?(Family=="Keyboard"?"Re-install KB + Mouse Icons":"Re-install "+Family+" Icons"):defaultInstallText;
+            Install.BackColor=needsReinstall?Color.FromArgb(217,130,43):accent;
             if(Family=="Keyboard"){controlCaption.Text=matches?"PC KEYS / MOUSE · MATCHES BINDINGS":"PC NEEDS COMPATIBLE ENGINE";controlCaption.ForeColor=matches?InstallerForm.Muted:Color.FromArgb(242,186,116);}
         }
     }
@@ -63,7 +67,7 @@ namespace LarpButtonIcons {
         readonly Label detected=Label("Choose your GTA VI folder or existing Larp / Darner installation.",9,false,true),badge=Label("Not installed",9,true,true);
         readonly UiButton browse=new UiButton(),chooseExe=new UiButton(),restore=new UiButton(),check=new UiButton(),keys=new UiButton(),launch=new UiButton(),editBindings=new UiButton();
         readonly List<PackCard> cards=new List<PackCard>();readonly Panel keyDrawer=new Panel();readonly ProgressBar progress=new ProgressBar();
-        string runtime="",game="",launcher="";bool busy,supported,installed,changing,keysVisible;
+        string runtime="",game="",launcher="",installedStyle="";bool busy,supported,installed,dxgiChanged,changing,keysVisible;
         Dictionary<string,object> keyboardDetails;
         readonly TableLayoutPanel layout=new TableLayoutPanel();
         [DllImport("dwmapi.dll")]static extern int DwmSetWindowAttribute(IntPtr h,int a,ref int v,int size);
@@ -141,7 +145,7 @@ namespace LarpButtonIcons {
         }
         static string Str(Dictionary<string,object> d,string key){object value;return d.TryGetValue(key,out value)?Convert.ToString(value):"";}
         static bool Bool(Dictionary<string,object> d,string key){object value;return d.TryGetValue(key,out value)&&value is bool&&(bool)value;}
-        void SetBusy(bool value){busy=value;foreach(var c in new Control[]{engines,browse,chooseExe,check,restore,keys})c.Enabled=!value;foreach(var card in cards)card.SetBusy(value,supported);restore.Enabled=!value&&installed;launch.Enabled=!value&&installed&&File.Exists(launcher);string schema=keyboardDetails!=null?Str(keyboardDetails,"inputSchema"):"";editBindings.Enabled=!value&&supported&&(schema=="native-bindings"||schema=="darner-bindings");progress.Visible=value;}
+        void SetBusy(bool value){busy=value;foreach(var c in new Control[]{engines,browse,chooseExe,check,restore,keys})c.Enabled=!value;foreach(var card in cards)card.SetBusy(value,supported,installed&&dxgiChanged&&card.Family==installedStyle);restore.Enabled=!value&&installed;launch.Enabled=!value&&installed&&File.Exists(launcher);string schema=keyboardDetails!=null?Str(keyboardDetails,"inputSchema"):"";editBindings.Enabled=!value&&supported&&(schema=="native-bindings"||schema=="darner-bindings");progress.Visible=value;}
         void EditBindings(){
             try{
                 string path=Str(keyboardDetails,"controlsPath");
@@ -156,8 +160,15 @@ namespace LarpButtonIcons {
             string engine=Convert.ToString(engines.SelectedItem),rt=runtime,g=game;if(action=="Inspect")supported=false;SetBusy(true);status.Text=action=="Inspect"?"Checking your existing game and icon installation…":action=="Remove"?"Restoring original icons and DXGI / Menyoo…":"Installing "+style+" icons…";
             var worker=new BackgroundWorker();worker.DoWork+=delegate(object sender,DoWorkEventArgs e){var result=Program.Run(action,engine,rt,g,style,"series-x",pack);if(action!="Inspect"){var inspection=Program.Run("Inspect",engine,rt,g,"Xbox","series-x");inspection["message"]=Str(result,"message");e.Result=inspection;}else e.Result=result;};
             worker.RunWorkerCompleted+=delegate(object sender,RunWorkerCompletedEventArgs e){
-                if(e.Error!=null){status.Text=e.Error.Message;detected.Text="Check the message below";}
-                else{var d=(Dictionary<string,object>)e.Result;runtime=Str(d,"runtimeRoot");game=Str(d,"gameExe");supported=Bool(d,"supported");installed=Bool(d,"installed");string kind=Str(d,"engineKind")=="darner"?"Darner":"Larp";detected.Text=supported?kind+" · Supported game verified ✓":"Unsupported or missing game build";detected.ForeColor=supported?Color.FromArgb(114,216,180):Color.FromArgb(240,189,117);badge.Text=installed?"Icons installed":"Original icons";badge.ForeColor=installed?Color.FromArgb(114,216,180):Muted;status.Text=Str(d,"message");
+                if(e.Error!=null){
+                    status.Text=e.Error.Message;detected.Text="Check the message below";
+                    if(action=="Remove" && MessageBox.Show(this,
+                        "The current dxgi.dll cannot be verified as the original icon chain. It may belong to Menyoo or another mod.\r\n\r\nForce removal will preserve copies in the icon-mod backup folder, remove the icon layer, and may require reinstalling that other mod. Continue?",
+                        "Force restore",MessageBoxButtons.YesNo,MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2)==DialogResult.Yes){
+                        SetBusy(false);worker.Dispose();Run("ForceRemove","Xbox","");return;
+                    }
+                }
+                else{var d=(Dictionary<string,object>)e.Result;runtime=Str(d,"runtimeRoot");game=Str(d,"gameExe");supported=Bool(d,"supported");installed=Bool(d,"installed");dxgiChanged=Bool(d,"dxgiChanged");installedStyle=Str(d,"installedStyle");string kind=Str(d,"engineKind")=="darner"?"Darner":"Larp";detected.Text=supported?kind+" · Supported game verified ✓":"Unsupported or missing game build";detected.ForeColor=supported?Color.FromArgb(114,216,180):Color.FromArgb(240,189,117);badge.Text=!installed?"Original icons":(dxgiChanged?"Re-install needed":"Icons installed");badge.ForeColor=!installed?Muted:(dxgiChanged?Color.FromArgb(242,186,116):Color.FromArgb(114,216,180));status.Text=Str(d,"message");
                     launcher=Str(d,"launcher");object profile;if(d.TryGetValue("keyboardProfile",out profile)){keyboardDetails=(Dictionary<string,object>)profile;foreach(var card in cards)if(card.Family=="Keyboard")card.SetProfile(keyboardDetails);BuildKeys();}
                     if(folder.Text=="")folder.Text=Path.GetDirectoryName(engine);
                     try{File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"gta-icons-selection.json"),new JavaScriptSerializer().Serialize(new Dictionary<string,string>{{"folder",folder.Text}}));}catch{}

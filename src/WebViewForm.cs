@@ -27,7 +27,7 @@ namespace LarpButtonIcons {
         List<string> engines = new List<string>();
         string selectedEngine = "", folder = "", runtime = "", game = "", launcher = "", engineKind = "";
         string installedStyle = "", installedArtPack = "", inputModeSummary = "", inputModeWarning = "";
-        bool busy, supported, installed, hasInputBackup;
+        bool busy, supported, installed, hasInputBackup, dxgiChanged, dxgiExternalUpdate;
         Dictionary<string, object> keyboardDetails;
         string[] editorLines;
         string editorFile = "", editorSchema = "";
@@ -139,6 +139,8 @@ namespace LarpButtonIcons {
                 gameExe = game,
                 supported,
                 installed,
+                dxgiChanged,
+                dxgiExternalUpdate,
                 installedStyle,
                 installedArtPack,
                 engineKind,
@@ -457,6 +459,14 @@ namespace LarpButtonIcons {
                 ApplyInspection(result);
             } catch (Exception ex) {
                 Post(new { @event = "state", data = BuildStatePayload(ex.Message, true) });
+                if (action == "Remove" && MessageBox.Show(this,
+                    "The current dxgi.dll cannot be verified as the original icon chain. It may belong to Menyoo or another mod.\r\n\r\nForce removal will preserve copies in the icon-mod backup folder, remove the icon layer, and may require reinstalling that other mod. Continue?",
+                    "Force restore", MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) == DialogResult.Yes) {
+                    busy = false;
+                    Post(new { @event = "busy", data = new { busy = false } });
+                    RunBackend("ForceRemove", "Xbox", "");
+                    return;
+                }
             } finally {
                 busy = false;
                 Post(new { @event = "busy", data = new { busy = false } });
@@ -468,6 +478,8 @@ namespace LarpButtonIcons {
             game = Str(d, "gameExe");
             supported = Bool(d, "supported");
             installed = Bool(d, "installed");
+            dxgiChanged = Bool(d, "dxgiChanged");
+            dxgiExternalUpdate = Bool(d, "dxgiExternalUpdate");
             installedStyle = Str(d, "installedStyle");
             installedArtPack = Str(d, "installedArtPack");
             engineKind = Str(d, "engineKind");

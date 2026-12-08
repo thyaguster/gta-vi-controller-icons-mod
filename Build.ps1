@@ -11,7 +11,7 @@ if(-not $dotnet){throw '.NET SDK (dotnet) is required to build from source.'}
 
 # 1. Build KeyboardArt.dll via SDK-style .csproj
 $kbOut=Join-Path $OutDir 'obj-kb'
-& dotnet build (Join-Path $PSScriptRoot 'src\KeyboardArt.csproj') -c Release -o $kbOut --nologo -v minimal
+& dotnet build (Join-Path $PSScriptRoot 'src\KeyboardArt.csproj') -c Release -o $kbOut --nologo -v minimal -p:NuGetAudit=false
 if($LASTEXITCODE -ne 0){throw 'Keyboard binding/art generator compilation failed.'}
 $keyboardLibrary=Join-Path $PSScriptRoot 'payload\KeyboardArt.dll'
 Copy-Item -LiteralPath (Join-Path $kbOut 'KeyboardArt.dll') -Destination $keyboardLibrary -Force
@@ -21,7 +21,7 @@ Copy-Item -LiteralPath (Join-Path $kbOut 'KeyboardArt.dll') -Destination $keyboa
 if($LASTEXITCODE -ne 0){throw 'Keyboard preset generation failed.'}
 
 # 3. Restore WebView2 NuGet package via Installer.csproj and copy its signed DLLs into payload\webview2
-& dotnet restore (Join-Path $PSScriptRoot 'src\Installer.csproj') --nologo -v minimal
+& dotnet restore (Join-Path $PSScriptRoot 'src\Installer.csproj') --nologo -v minimal -p:NuGetAudit=false --ignore-failed-sources
 if($LASTEXITCODE -ne 0){throw 'Installer NuGet restore failed.'}
 $nugetRoot=if($env:NUGET_PACKAGES){$env:NUGET_PACKAGES}else{Join-Path $env:USERPROFILE '.nuget\packages'}
 $wvPkg=Join-Path $nugetRoot 'microsoft.web.webview2\1.0.2903.40'
@@ -68,7 +68,7 @@ try{
 
 # 5. Build GTA_VI_Button_Icons_Installer.exe via SDK-style .csproj (modern Roslyn compiler)
 $instOut=Join-Path $OutDir 'obj-installer'
-& dotnet build (Join-Path $PSScriptRoot 'src\Installer.csproj') -c Release -o $instOut --no-restore "/p:PayloadZipPath=$payload" --nologo -v minimal
+& dotnet build (Join-Path $PSScriptRoot 'src\Installer.csproj') -c Release -o $instOut --no-restore "/p:PayloadZipPath=$payload" --nologo -v minimal -p:NuGetAudit=false
 if($LASTEXITCODE -ne 0){throw 'Installer compilation failed.'}
 $output=Join-Path $OutDir 'GTA_VI_Button_Icons_Installer.exe'
 Copy-Item -LiteralPath (Join-Path $instOut 'GTA_VI_Button_Icons_Installer.exe') -Destination $output -Force

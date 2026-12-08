@@ -1,4 +1,4 @@
-﻿param([string]$WorkRoot=(Join-Path $PSScriptRoot 'installer-tests'))
+param([string]$WorkRoot=(Join-Path $PSScriptRoot 'installer-tests'))
 $ErrorActionPreference='Stop'
 $root=Join-Path ([IO.Path]::GetFullPath($WorkRoot)) ([guid]::NewGuid().ToString('N'))
 $source=Join-Path $root 'installer';$runtime=Join-Path $root "runtime space & apostrophe's";$bin=Join-Path $runtime 'bin';$gameDir=Join-Path $root 'game files'
@@ -59,6 +59,15 @@ if((Get-FileHash $dxgi).Hash -ne $originalHash -or (Test-Path $chain) -or (Test-
 Remove-Item -LiteralPath $dxgi
 Invoke-Backend Apply Xbox | Out-Null;Invoke-Backend Remove | Out-Null
 if(Test-Path $dxgi){throw 'Uninstall without original should remove proxy.'};$checks.Add('Clean install/uninstall without an original proxy')
+Invoke-Backend Apply Xbox | Out-Null
+$ext=[byte[]]$b.Clone();[Text.Encoding]::ASCII.GetBytes('MenyooDX12CaptureInputV1').CopyTo($ext,2048);[IO.File]::WriteAllBytes($dxgi,$ext)
+$extInfo=Invoke-Backend Inspect
+if(-not $extInfo.dxgiChanged -or -not $extInfo.dxgiExternalUpdate){throw 'External dxgi.dll replacement was not flagged for re-install.'}
+Invoke-Backend Apply Xbox | Out-Null
+$fixedInfo=Invoke-Backend Inspect
+if($fixedInfo.dxgiChanged -or (Get-FileHash $chain).Hash -ne (Get-FileHash -InputStream ([IO.MemoryStream]::new($ext))).Hash){throw 'Re-install did not re-chain updated external dxgi.dll.'}
+$checks.Add('External dxgi.dll replacement flagged clearly and re-chained on re-install')
+Invoke-Backend Remove | Out-Null;Remove-Item -LiteralPath $dxgi -ErrorAction SilentlyContinue
 Invoke-Backend Apply Keyboard 0 keyboard-auto | Out-Null
 $cfg=Get-Content (Join-Path $base 'settings.json') -Raw | ConvertFrom-Json
 if($cfg.keyboardMode -ne 'Legacy'){throw 'Auto should retain real old-engine fallback keys.'}
@@ -88,7 +97,15 @@ try{
     $native=[byte[]]$engineBefore.Clone();[Text.Encoding]::ASCII.GetBytes('LARP_MNK_BINDINGS').CopyTo($native,2048);[IO.File]::WriteAllBytes($engine,$native)
     $info=Invoke-Backend Inspect
     if($info.keyboardProfile.enhanced){throw 'Native mouse support was enabled without a bindings file.'}
-    Invoke-Backend Apply Xbox | Out-Null;Invoke-Backend Remove | Out-Null
+    Invoke-Backend Apply Xbox | Out-Null
+$ext=[byte[]]$b.Clone();[Text.Encoding]::ASCII.GetBytes('MenyooDX12CaptureInputV1').CopyTo($ext,2048);[IO.File]::WriteAllBytes($dxgi,$ext)
+$extInfo=Invoke-Backend Inspect
+if(-not $extInfo.dxgiChanged -or -not $extInfo.dxgiExternalUpdate){throw 'External dxgi.dll replacement was not flagged for re-install.'}
+Invoke-Backend Apply Xbox | Out-Null
+$fixedInfo=Invoke-Backend Inspect
+if($fixedInfo.dxgiChanged -or (Get-FileHash $chain).Hash -ne (Get-FileHash -InputStream ([IO.MemoryStream]::new($ext))).Hash){throw 'Re-install did not re-chain updated external dxgi.dll.'}
+$checks.Add('External dxgi.dll replacement flagged clearly and re-chained on re-install')
+Invoke-Backend Remove | Out-Null
     [IO.File]::WriteAllText($bindingsFile,"A = Enter`nX = Space`nY = F`nLB = Mouse4`nRB = Mouse5`nRT = Mouse1`nLT = Mouse2`nRS = Mouse3`nMoveUp = W`nMoveDown = S`nMoveLeft = A`nMoveRight = D`n")
     Invoke-Backend Apply Keyboard 0 keyboard-pc | Out-Null
     $cfg=Get-Content (Join-Path $base 'settings.json') -Raw | ConvertFrom-Json

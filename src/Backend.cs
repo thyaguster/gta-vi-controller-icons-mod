@@ -414,13 +414,13 @@ namespace LarpButtonIcons {
                     string fp = p.ByKey(key);
                     string expected = hashes.ContainsKey(key) ? Convert.ToString(hashes[key]) : "";
                     if (!File.Exists(fp) || !string.Equals(Sha256File(fp), expected, StringComparison.OrdinalIgnoreCase)) {
-                        if (key == "Dxgi" && allowExternalDxgi && IsExternalDxgiProxy(fp)) continue;
+                        if (key == "Dxgi" && allowExternalDxgi && (!File.Exists(fp) || IsExternalDxgiProxy(fp))) continue;
                         throw new InvalidOperationException("A managed file changed or is missing: " + fp + ". Nothing was overwritten.");
                     }
                 }
                 string origHash = state.ContainsKey("originalDxgiHash") ? Convert.ToString(state["originalDxgiHash"]) : "";
                 if (!string.IsNullOrEmpty(origHash)) {
-                    if (!File.Exists(p.Chain) || !string.Equals(Sha256File(p.Chain), origHash, StringComparison.OrdinalIgnoreCase))
+                    if (!allowExternalDxgi && (!File.Exists(p.Chain) || !string.Equals(Sha256File(p.Chain), origHash, StringComparison.OrdinalIgnoreCase)))
                         throw new InvalidOperationException("The original DXGI mod chain changed; nothing was overwritten.");
                 } else if (File.Exists(p.Chain)) {
                     throw new InvalidOperationException("An unrecognized DXGI chain exists.");
@@ -510,13 +510,16 @@ namespace LarpButtonIcons {
                     : "This game executable does not match the supported 1.0.2.1 build. No files have been changed.";
             }
             bool isInstalled = state != null && state.ContainsKey("installed") && state["installed"] is bool && (bool)state["installed"];
+            bool dxgiChanged = false, dxgiExternalUpdate = false;
             if (isInstalled) {
                 var stHashes = state.ContainsKey("hashes") ? state["hashes"] as Dictionary<string, object> : null;
                 string expectedDxgi = stHashes != null && stHashes.ContainsKey("Dxgi") ? Convert.ToString(stHashes["Dxgi"]) : "";
-                if (!string.IsNullOrEmpty(expectedDxgi) && File.Exists(p.Dxgi)
-                    && !string.Equals(Sha256File(p.Dxgi), expectedDxgi, StringComparison.OrdinalIgnoreCase)
-                    && IsExternalDxgiProxy(p.Dxgi)) {
-                    message += " External dxgi.dll update detected (e.g. Menyoo) — click Install to re-chain it with your button icons.";
+                if (!string.IsNullOrEmpty(expectedDxgi) && (!File.Exists(p.Dxgi) || !string.Equals(Sha256File(p.Dxgi), expectedDxgi, StringComparison.OrdinalIgnoreCase))) {
+                    dxgiChanged = true;
+                    dxgiExternalUpdate = File.Exists(p.Dxgi) && IsExternalDxgiProxy(p.Dxgi);
+                    message += dxgiExternalUpdate
+                        ? " External dxgi.dll update detected (e.g. Menyoo) — click Re-install Icons to re-chain it."
+                        : " dxgi.dll is missing or was modified outside this installer — click Re-install Icons to restore it.";
                 } else {
                     message += " Installed choice: " + Convert.ToString(state["style"]) + ".";
                 }
@@ -557,6 +560,7 @@ namespace LarpButtonIcons {
                 { "keyboardProfile", details }, { "darnerSettings", darnerSettings },
                 { "inputModeSummary", inputModeSummary }, { "inputModeWarning", inputModeWarning },
                 { "hasInputBackup", File.Exists(p.InputManifest) }, { "installed", isInstalled },
+                { "dxgiChanged", dxgiChanged }, { "dxgiExternalUpdate", dxgiExternalUpdate },
                 { "installedStyle", isInstalled && state.ContainsKey("style") ? Convert.ToString(state["style"]) : "" },
                 { "installedArtPack", isInstalled && state.ContainsKey("artPack") ? Convert.ToString(state["artPack"]) : "" },
                 { "message", message }, { "launcher", p.Launcher }
@@ -823,7 +827,11 @@ namespace LarpButtonIcons {
             var state = ReadState(p);
             bool isInstalled = state != null && state.ContainsKey("installed") && state["installed"] is bool && (bool)state["installed"];
             if (!isInstalled) return new Dictionary<string, object> { { "ok", true }, { "installed", false }, { "message", "No installed icon mod found." } };
-            CheckPaths(p, state);
+            // A Menyoo update can replace the icon proxy in dxgi.dll while leaving
+            // the install record and old chain copy behind.  That DLL is a trusted
+            // external proxy; preserve it and remove only icon-owned files.
+            bool externalDxgi = File.Exists(p.Dxgi) && IsExternalDxgiProxy(p.Dxgi);
+            CheckPaths(p, state, externalDxgi);
             var plan = new Dictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase);
             string origHash = state.ContainsKey("originalDxgiHash") ? Convert.ToString(state["originalDxgiHash"]) : "";
             if (!string.IsNullOrEmpty(origHash)) {
@@ -833,7 +841,7 @@ namespace LarpButtonIcons {
                     throw new InvalidOperationException("Original backup is outside the mod backup folder.");
                 if (IsReparsePoint(original) || !File.Exists(original) || !string.Equals(Sha256File(original), origHash, StringComparison.OrdinalIgnoreCase))
                     throw new InvalidOperationException("Original DXGI backup verification failed.");
-                plan[p.Dxgi] = File.ReadAllBytes(original);
+                if (!externalDxgi) plan[p.Dxgi] = File.ReadAllBytes(original);
             } else {
                 plan[p.Dxgi] = null;
             }
@@ -844,7 +852,40 @@ namespace LarpButtonIcons {
             RunTransaction(p, plan);
             return new Dictionary<string, object> {
                 { "ok", true }, { "installed", false },
-                { "message", "Icon artwork removed and original DXGI/Menyoo restored exactly. Edited bindings and input settings were kept (use Restore Input Settings to revert those separately)." }
+                { "message", externalDxgi
+                    ? "Icon artwork removed. The current recognized Menyoo dxgi.dll was preserved; the stale icon chain and icon files were removed. Edited bindings and input settings were kept."
+                    : "Icon artwork removed and original DXGI/Menyoo restored exactly. Edited bindings and input settings were kept (use Restore Input Settings to revert those separately)." }
+            };
+        }
+
+        // Explicit user-confirmed escape hatch for a proxy replaced by another
+        // mod.  It never overwrites that DLL: it copies it into the installer
+        // backup directory, then removes only files recorded as icon-owned.
+        static Dictionary<string, object> ForceRemove(string engineExe, string runtimeRoot, string gameExe) {
+            ResolveSelection(ref engineExe, ref runtimeRoot, ref gameExe, out _);
+            EnsureClosed();
+            var p = GetPaths(engineExe);
+            var state = ReadState(p);
+            if (state == null || !(state.ContainsKey("installed") && state["installed"] is bool && (bool)state["installed"]))
+                return new Dictionary<string, object> { { "ok", true }, { "installed", false }, { "message", "No installed icon mod found." } };
+            Directory.CreateDirectory(p.Backups);
+            string stamp = DateTime.UtcNow.ToString("yyyyMMdd-HHmmss");
+            var preserved = new List<string>();
+            foreach (string source in new[] { p.Dxgi, p.Chain }) {
+                if (!File.Exists(source) || IsReparsePoint(source)) continue;
+                string target = Path.Combine(p.Backups, "force-preserved-" + stamp + "-" + Path.GetFileName(source));
+                File.Copy(source, target, false);
+                preserved.Add(target);
+            }
+            var plan = new Dictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase);
+            foreach (string key in new[] { "Dxgi", "Chain", "Config", "Profile", "Runner", "Launcher", "Art" })
+                plan[p.ByKey(key)] = null;
+            state["installed"] = false;
+            plan[p.State] = Utf8NoBom.GetBytes(new JavaScriptSerializer().Serialize(state));
+            RunTransaction(p, plan);
+            return new Dictionary<string, object> {
+                { "ok", true }, { "installed", false },
+                { "message", "Forced icon removal completed. The existing DXGI/proxy files were preserved in the installer backup folder (" + string.Join(", ", preserved.Select(Path.GetFileName)) + "). Reinstall Menyoo or the other proxy if needed." }
             };
         }
 
@@ -853,6 +894,7 @@ namespace LarpButtonIcons {
                 case "Inspect": return Inspect(resourcesDir, engineExe, runtimeRoot, gameExe, null);
                 case "Apply": return Apply(resourcesDir, engineExe, runtimeRoot, gameExe, style, consoleProfile, artPack, null);
                 case "Remove": return Remove(engineExe, runtimeRoot, gameExe);
+                case "ForceRemove": return ForceRemove(engineExe, runtimeRoot, gameExe);
                 case "SaveBindings": return SaveBindings(resourcesDir, engineExe, runtimeRoot, gameExe, consoleProfile, artPack, bindingsDraft, expectedHash);
                 case "RestoreInput": return RestoreInput(engineExe, runtimeRoot, gameExe);
                 default: throw new InvalidOperationException("Unknown action: " + action);

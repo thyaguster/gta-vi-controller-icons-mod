@@ -1,5 +1,5 @@
 ﻿param(
-    [ValidateSet('Inspect','Apply','Remove','SaveBindings','RestoreInput')][string]$Action='Inspect',
+    [ValidateSet('Inspect','Apply','Remove','ForceRemove','SaveBindings','RestoreInput')][string]$Action='Inspect',
     [string]$EngineExe='',[string]$RuntimeRoot='',[string]$GameExe='',
     [ValidateSet('Xbox','PlayStation','Switch','Keyboard')][string]$Style='Xbox',
     [ValidatePattern('^([a-z]+-[a-z]+)?$')][string]$ArtPack='',
@@ -279,13 +279,13 @@ function Check-Paths($p,$state,[bool]$AllowExternalDxgi=$false){
         elseif(Test-Path -LiteralPath $p.Art){throw 'An unrecognized icon artwork file exists.'}
         foreach($key in @('Dxgi','Config','Profile','Runner','Launcher')){
             if(-not(Test-Path -LiteralPath $p[$key] -PathType Leaf) -or (Hash $p[$key]) -ne $state.hashes.$key){
-                if($key -eq 'Dxgi' -and $AllowExternalDxgi -and (Is-ExternalDxgiProxy $p.Dxgi)){continue}
+                if($key -eq 'Dxgi' -and $AllowExternalDxgi -and (-not(Test-Path -LiteralPath $p.Dxgi -PathType Leaf) -or (Is-ExternalDxgiProxy $p.Dxgi))){continue}
                 throw "A managed file changed or is missing: $($p[$key]). Nothing was overwritten."
             }
         }
-        if($state.originalDxgiHash){
+        if($state.originalDxgiHash -and -not $AllowExternalDxgi){
             if(-not(Test-Path -LiteralPath $p.Chain -PathType Leaf) -or (Hash $p.Chain) -ne $state.originalDxgiHash){throw 'The original DXGI mod chain changed; nothing was overwritten.'}
-        }elseif(Test-Path -LiteralPath $p.Chain){throw 'An unrecognized DXGI chain exists.'}
+        }elseif(-not $AllowExternalDxgi -and (Test-Path -LiteralPath $p.Chain)){throw 'An unrecognized DXGI chain exists.'}
     }else{
         foreach($key in @('Chain','Config','Runner','Launcher','Profile','Art')){if(Test-Path -LiteralPath $p[$key]){throw "An unmanaged file already exists: $($p[$key])"}}
         if(-not $state -and (Test-Path -LiteralPath $p.Base) -and @(Get-ChildItem -LiteralPath $p.Base -Force).Count){throw 'The button-icons-mod folder contains unknown files.'}
@@ -303,7 +303,15 @@ function Inspect-Selection{
         $supported=(Hash $GameExe) -eq $KnownGameHash
         $message=if($supported){'GTA VI 1.0.2.1 verified. Choose your icon pack and click Install. Restart the game after changing packs.'}else{'This game executable does not match the supported 1.0.2.1 build. No files have been changed.'}
     }
-    if($state -and $state.installed){$message+=" Installed choice: $($state.style)."}
+    $dxgiChanged=$false;$dxgiExternalUpdate=$false
+    if($state -and $state.installed){
+        $expectedDxgi=$state.hashes.Dxgi
+        if($expectedDxgi -and (-not(Test-Path -LiteralPath $p.Dxgi -PathType Leaf) -or (Hash $p.Dxgi) -ine $expectedDxgi)){
+            $dxgiChanged=$true
+            $dxgiExternalUpdate=(Test-Path -LiteralPath $p.Dxgi -PathType Leaf) -and (Is-ExternalDxgiProxy $p.Dxgi)
+            $message+=if($dxgiExternalUpdate){' External dxgi.dll update detected (e.g. Menyoo) — click Re-install Icons to re-chain it.'}else{' dxgi.dll is missing or was modified outside this installer — click Re-install Icons to restore it.'}
+        }else{$message+=" Installed choice: $($state.style)."}
+    }
     $darnerSettings=$null;$inputModeSummary='';$inputModeWarning=''
     if($EngineFeatures.engineKind -eq 'darner'){
         $darnerSettings=Read-DarnerSettings $RuntimeRoot
@@ -319,7 +327,7 @@ function Inspect-Selection{
     $keyboard=Keyboard-Profile;$kbSource=Keyboard-SourceZip;$art=[GtaKeyboard.Keyboard]::Generate($keyboard,$kbSource,'text');$artIcons=[GtaKeyboard.Keyboard]::Generate($keyboard,$kbSource,'icons');$artPink=[GtaKeyboard.Keyboard]::Generate($keyboard,$kbSource,'pink');$artMint=[GtaKeyboard.Keyboard]::Generate($keyboard,$kbSource,'mint')
     $details=@{mode=$keyboard.mode;enhanced=$keyboard.enhanced;inputSchema=$keyboard.inputSchema;source=$keyboard.source;controlsPath=$keyboard.controlsPath;controlsSha256=$keyboard.controlsSha256;rows=$keyboard.rows;face=$art.face;controls=$art.controls;all=$art.all;faceIcons=$artIcons.face;controlsIcons=$artIcons.controls;allIcons=$artIcons.all;facePink=$artPink.face;controlsPink=$artPink.controls;allPink=$artPink.all;faceMint=$artMint.face;controlsMint=$artMint.controls;allMint=$artMint.all;inputModeSummary=$inputModeSummary;inputModeWarning=$inputModeWarning}
     $hasInputBackup=Test-Path -LiteralPath $p.InputManifest -PathType Leaf
-    @{ok=$true;supported=$supported;engineKind=$EngineFeatures.engineKind;engineExe=$EngineExe;runtimeRoot=$RuntimeRoot;gameExe=$GameExe;keyboardProfile=$details;darnerSettings=$darnerSettings;inputModeSummary=$inputModeSummary;inputModeWarning=$inputModeWarning;hasInputBackup=$hasInputBackup;installed=[bool]($state -and $state.installed);installedStyle=if($state){$state.style}else{''};installedArtPack=if($state){$state.artPack}else{''};message=$message;launcher=$p.Launcher}
+    @{ok=$true;supported=$supported;engineKind=$EngineFeatures.engineKind;engineExe=$EngineExe;runtimeRoot=$RuntimeRoot;gameExe=$GameExe;keyboardProfile=$details;darnerSettings=$darnerSettings;inputModeSummary=$inputModeSummary;inputModeWarning=$inputModeWarning;hasInputBackup=$hasInputBackup;installed=[bool]($state -and $state.installed);dxgiChanged=$dxgiChanged;dxgiExternalUpdate=$dxgiExternalUpdate;installedStyle=if($state){$state.style}else{''};installedArtPack=if($state){$state.artPack}else{''};message=$message;launcher=$p.Launcher}
 }
 function Transaction($p,$plan){
     New-Item -ItemType Directory -Force -Path $p.Base,$p.Backups | Out-Null
@@ -518,19 +526,30 @@ function Restore-Input{
 function Remove-Selection{
     Resolve-Selection;Ensure-Closed;$p=Paths;$state=Read-State $p
     if(-not $state -or -not $state.installed){return @{ok=$true;installed=$false;message='No installed icon mod found.'}}
-    Check-Paths $p $state
+    $externalDxgi=(Test-Path -LiteralPath $p.Dxgi -PathType Leaf) -and (Is-ExternalDxgiProxy $p.Dxgi)
+    Check-Paths $p $state $externalDxgi
     $plan=[ordered]@{}
     if($state.originalDxgiHash){
         $original=[IO.Path]::GetFullPath([string]$state.originalBackup)
         if(-not $original.StartsWith(([IO.Path]::GetFullPath($p.Backups).TrimEnd('\')+'\'),[StringComparison]::OrdinalIgnoreCase)){throw 'Original backup is outside the mod backup folder.'}
         $item=Get-Item -LiteralPath $original -Force
         if(($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -or (Hash $original) -ne $state.originalDxgiHash){throw 'Original DXGI backup verification failed.'}
-        $plan[$p.Dxgi]=[IO.File]::ReadAllBytes($original)
+        if(-not $externalDxgi){$plan[$p.Dxgi]=[IO.File]::ReadAllBytes($original)}
     }else{$plan[$p.Dxgi]=$null}
     foreach($key in @('Chain','Config','Profile','Runner','Launcher','Art')){$plan[$p[$key]]=$null}
     $state.installed=$false;$plan[$p.State]=Bytes ($state | ConvertTo-Json -Depth 6)
     Transaction $p $plan
-    @{ok=$true;installed=$false;message='Icon artwork removed and original DXGI/Menyoo restored exactly. Edited bindings and input settings were kept (use Restore Input Settings to revert those separately).'}
+    @{ok=$true;installed=$false;message=if($externalDxgi){'Icon artwork removed. The current recognized Menyoo dxgi.dll was preserved; the stale icon chain and icon files were removed. Edited bindings and input settings were kept.'}else{'Icon artwork removed and original DXGI/Menyoo restored exactly. Edited bindings and input settings were kept (use Restore Input Settings to revert those separately).'}}
+}
+function Force-Remove-Selection{
+    Resolve-Selection;Ensure-Closed;$p=Paths;$state=Read-State $p
+    if(-not $state -or -not $state.installed){return @{ok=$true;installed=$false;message='No installed icon mod found.'}}
+    New-Item -ItemType Directory -Force -Path $p.Backups | Out-Null
+    $stamp=(Get-Date).ToUniversalTime().ToString('yyyyMMdd-HHmmss')
+    $preserved=@()
+    foreach($source in @($p.Dxgi,$p.Chain)){if((Test-Path -LiteralPath $source -PathType Leaf) -and -not ((Get-Item -LiteralPath $source -Force).Attributes -band [IO.FileAttributes]::ReparsePoint)){$target=Join-Path $p.Backups ('force-preserved-'+$stamp+'-'+[IO.Path]::GetFileName($source));[IO.File]::Copy($source,$target,$false);$preserved+=[IO.Path]::GetFileName($target)}}
+    $plan=[ordered]@{};foreach($key in @('Dxgi','Chain','Config','Profile','Runner','Launcher','Art')){$plan[$p[$key]]=$null};$state.installed=$false;$plan[$p.State]=Bytes ($state | ConvertTo-Json -Depth 6);Transaction $p $plan
+    @{ok=$true;installed=$false;message=('Forced icon removal completed. Existing DXGI/proxy files were preserved in the installer backup folder ('+($preserved -join ', ')+'). Reinstall Menyoo or the other proxy if needed.')}
 }
 function Pick-Exe([string]$Title,[string]$Filter){
     Add-Type -AssemblyName System.Windows.Forms
@@ -549,7 +568,7 @@ try{
             '1'{$script:Style='Xbox';$Action='Apply'}'2'{$script:Style='PlayStation';$Action='Apply'}'3'{$script:Style='Keyboard';$Action='Apply'}'R'{$Action='Remove'}'I'{$Action='RestoreInput'}default{exit 0}
         }
     }
-    $result=switch($Action){'Inspect'{Inspect-Selection}'Apply'{Apply-Selection}'Remove'{Remove-Selection}'SaveBindings'{Save-Bindings}'RestoreInput'{Restore-Input}}
+    $result=switch($Action){'Inspect'{Inspect-Selection}'Apply'{Apply-Selection}'Remove'{Remove-Selection}'ForceRemove'{Force-Remove-Selection}'SaveBindings'{Save-Bindings}'RestoreInput'{Restore-Input}}
     $result | ConvertTo-Json -Depth 7 -Compress
     if($Interactive){Read-Host 'Press Enter to close' | Out-Null}
 }catch{
