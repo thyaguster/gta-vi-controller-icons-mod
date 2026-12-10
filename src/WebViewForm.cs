@@ -271,21 +271,37 @@ namespace LarpButtonIcons {
                         break;
                     }
                     case "getAllGalleries": {
+                        string kbColor = data.ContainsKey("kbColor") ? Convert.ToString(data["kbColor"]) : "white";
                         var list = new List<object>();
                         bool kbEnhanced = keyboardDetails != null && Bool(keyboardDetails, "enhanced");
                         string kbAll = kbEnhanced ? Str(keyboardDetails, "all") : "";
                         string kbAllIcons = kbEnhanced ? Str(keyboardDetails, "allIcons") : "";
                         string kbAllPink = kbEnhanced ? Str(keyboardDetails, "allPink") : "";
                         string kbAllMint = kbEnhanced ? Str(keyboardDetails, "allMint") : "";
+                        Dictionary<string, string> customText = null, customIcons = null;
+                        if (!string.IsNullOrEmpty(kbColor) && kbColor != "white") {
+                            customText = Backend.PreviewKeyboard(Program.Resources, selectedEngine, runtime, "text", kbColor);
+                            customIcons = Backend.PreviewKeyboard(Program.Resources, selectedEngine, runtime, "icons", kbColor);
+                        }
                         foreach (var c in Artwork.Choices) {
-                            string img = (c.id == "keyboard-pc" && !string.IsNullOrEmpty(kbAll)) ? kbAll
+                            string label = c.label;
+                            string img;
+                            if (c.id == "keyboard-pc" && customText != null) { img = customText["all"]; label = "Text (" + kbColor + ")"; }
+                            else if (c.id == "keyboard-icons" && customIcons != null) { img = customIcons["all"]; label = "Icons (" + kbColor + ")"; }
+                            else img = (c.id == "keyboard-pc" && !string.IsNullOrEmpty(kbAll)) ? kbAll
                                 : (c.id == "keyboard-icons" && !string.IsNullOrEmpty(kbAllIcons)) ? kbAllIcons
                                 : (c.id == "keyboard-pink" && !string.IsNullOrEmpty(kbAllPink)) ? kbAllPink
                                 : (c.id == "keyboard-mint" && !string.IsNullOrEmpty(kbAllMint)) ? kbAllMint
                                 : LoadStaticGallery(c.id);
-                            list.Add(new { c.id, c.family, c.label, c.iconCount, all = img });
+                            list.Add(new { c.id, c.family, label, c.iconCount, all = img });
                         }
                         Reply(id, true, new { galleries = list });
+                        break;
+                    }
+                    case "previewKeyboard": {
+                        string mode = data.ContainsKey("mode") ? Convert.ToString(data["mode"]) : "text";
+                        string color = data.ContainsKey("color") ? Convert.ToString(data["color"]) : "white";
+                        Reply(id, true, Backend.PreviewKeyboard(Program.Resources, selectedEngine, runtime, mode, color));
                         break;
                     }
                     case "openBindings": {

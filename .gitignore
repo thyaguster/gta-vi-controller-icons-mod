@@ -27,3 +27,6 @@ src/bin/
 src/obj/
 obj-kb/
 obj-installer/
+all-icon-resources/
+assets/art-packs/
+assets/kenney-input-prompts/

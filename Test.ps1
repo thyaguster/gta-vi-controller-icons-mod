@@ -173,6 +173,9 @@ if($LASTEXITCODE -ne 0 -or $dPlan.arguments[0] -ne 'play' -or $dPlan.environment
 $checks.Add('Darner engine detected with shared launcher-data runtime, game auto-resolution and play launch plan')
 $dBindings=Join-Path $victoryData 'bindings.ini'
 [IO.File]::WriteAllText($dBindings,"Sensitivity = 0.135`nMoveUp = W`nMoveDown = S`nMoveLeft = A`nMoveRight = D`nRT = Mouse1`nLT = Mouse2`nA = Shift, Enter`nB = R, Backspace`nX = Space`nY = F`nLB = Tab`nRB = Q`nLS = Ctrl`nRS = Mouse3`nMenu = Esc`nView = V`nDpadUp = Up`nDpadDown = Down`nDpadLeft = Left`nDpadRight = Right`n")
+Invoke-Darner Apply Keyboard 0 keyboard-pc-cyan | Out-Null
+$dCfg=Get-Content (Join-Path $dBase 'settings.json') -Raw | ConvertFrom-Json
+if($dCfg.artPack -ne 'keyboard-pc-cyan'){throw 'Darner did not persist keyboard-pc-cyan artPack.'}
 Invoke-Darner Apply Keyboard 0 keyboard-mint | Out-Null
 $dCfg=Get-Content (Join-Path $dBase 'settings.json') -Raw | ConvertFrom-Json
 if($dCfg.artPack -ne 'keyboard-mint'){throw 'Darner did not persist keyboard-mint artPack.'}

@@ -2,7 +2,7 @@
     [ValidateSet('Inspect','Apply','Remove','ForceRemove','SaveBindings','RestoreInput')][string]$Action='Inspect',
     [string]$EngineExe='',[string]$RuntimeRoot='',[string]$GameExe='',
     [ValidateSet('Xbox','PlayStation','Switch','Keyboard')][string]$Style='Xbox',
-    [ValidatePattern('^([a-z]+-[a-z]+)?$')][string]$ArtPack='',
+    [ValidatePattern('^([a-z]+-[a-z]+(-[a-z]+)?)?$')][string]$ArtPack='',
     [ValidateSet('series-x','series-s')][string]$ConsoleProfile='series-x',
     [switch]$Interactive,
     [string]$BindingsDraft='',[string]$ExpectedBindingsHash=''
@@ -386,12 +386,23 @@ function Apply-Selection{
     }
     $artBytes=$null
     $keyboard=$null
-    if($Style -eq 'Keyboard' -and $ArtPack -in @('keyboard-auto','keyboard-pc','keyboard-icons','keyboard-pink','keyboard-mint','keyboard-white')){
+    $kbParsed=$null
+    if($Style -eq 'Keyboard' -and $ArtPack){
+        if($ArtPack -eq 'keyboard-auto'){$kbParsed=@{auto=$true;legacy=$false;mode='text';color='white'}}
+        elseif($ArtPack -eq 'keyboard-white'){$kbParsed=@{auto=$false;legacy=$true;mode='text';color='white'}}
+        elseif($ArtPack -eq 'keyboard-pc'){$kbParsed=@{auto=$false;legacy=$false;mode='text';color='white'}}
+        elseif($ArtPack -eq 'keyboard-icons'){$kbParsed=@{auto=$false;legacy=$false;mode='icons';color='white'}}
+        elseif($ArtPack -eq 'keyboard-pink'){$kbParsed=@{auto=$false;legacy=$false;mode='icons';color='pink'}}
+        elseif($ArtPack -eq 'keyboard-mint'){$kbParsed=@{auto=$false;legacy=$false;mode='icons';color='mint'}}
+        elseif($ArtPack -match '^keyboard-(pc|icons)-([a-z]+)$' -and [GtaKeyboard.Keyboard]::IsValidColor($Matches[2])){
+            $kbParsed=@{auto=$false;legacy=$false;mode=$(if($Matches[1] -eq 'icons'){'icons'}else{'text'});color=$Matches[2]}
+        }
+    }
+    if($kbParsed){
         $keyboard=Keyboard-Profile
-        if($ArtPack -in @('keyboard-pc','keyboard-icons','keyboard-pink','keyboard-mint') -and -not $keyboard.enhanced){throw 'This engine lacks PC keyboard/mouse support (or bindings.ini is missing). Select a compatible Larp or Darner engine to install keyboard/mouse icons.'}
-        if($ArtPack -eq 'keyboard-white' -and $keyboard.enhanced){throw 'This Enhanced engine uses PC bindings. Choose Auto or PC to generate matching icons.'}
-        $kbTheme=switch($ArtPack){'keyboard-icons'{ 'icons' }'keyboard-pink'{ 'pink' }'keyboard-mint'{ 'mint' }default{ 'text' }}
-        $generated=[GtaKeyboard.Keyboard]::Generate($keyboard,(Keyboard-SourceZip),$kbTheme);$artBytes=$generated.pack;$actual=$generated.sha256
+        if(-not $kbParsed.auto -and -not $kbParsed.legacy -and -not $keyboard.enhanced){throw 'This engine lacks PC keyboard/mouse support (or bindings.ini is missing). Select a compatible Larp or Darner engine to install keyboard/mouse icons.'}
+        if($kbParsed.legacy -and $keyboard.enhanced){throw 'This Enhanced engine uses PC bindings. Choose Auto or PC to generate matching icons.'}
+        $generated=[GtaKeyboard.Keyboard]::Generate($keyboard,(Keyboard-SourceZip),$kbParsed.mode,$kbParsed.color);$artBytes=$generated.pack;$actual=$generated.sha256
     }elseif($ArtPack){
         Add-Type -AssemblyName System.IO.Compression.FileSystem
         $artZip=Join-Path $PSScriptRoot 'art-packs.zip'

@@ -234,20 +234,40 @@ namespace GtaKeyboard {
         }
         // Uniform keycap colors: every key gets the same color, independent of
         // which controller slot it is bound to.
-        static Color ThemeCap(string theme){
-            switch(theme){
-                case "pink":return Color.FromArgb(255,236,114,208); // Vice Pink
-                case "mint":return Color.FromArgb(255,64,228,196);  // Vice Mint
-                default:return Color.Empty;
+        public static bool IsValidColor(string color){
+            Color cap,sym,mhl;return ResolveColor(color,out cap,out sym,out mhl);
+        }
+        static bool ResolveColor(string color,out Color cap,out Color sym,out Color mouseHl){
+            Color dk=Color.FromArgb(255,24,22,32),wh=Color.FromArgb(255,248,248,252);
+            cap=Color.Empty;sym=Color.Black;mouseHl=Color.Empty;
+            string c=String.IsNullOrEmpty(color)?"white":color.ToLowerInvariant();
+            switch(c){
+                case "white":return true;
+                case "pink":     cap=Color.FromArgb(255,236,114,208);sym=dk;return true;
+                case "mint":     cap=Color.FromArgb(255,64,228,196); sym=dk;return true;
+                case "coral":    cap=Color.FromArgb(255,244,102,128);sym=dk;mouseHl=dk;return true;
+                case "gold":     cap=Color.FromArgb(255,248,196,84); sym=dk;return true;
+                case "cyan":     cap=Color.FromArgb(255,56,198,244); sym=dk;return true;
+                case "orange":   cap=Color.FromArgb(255,245,138,66); sym=dk;return true;
+                case "lavender": cap=Color.FromArgb(255,172,130,248);sym=dk;return true;
+                case "indigo":   cap=Color.FromArgb(255,93,120,230); sym=wh;return true;
+                case "lime":     cap=Color.FromArgb(255,142,232,84); sym=dk;return true;
+                case "peach":    cap=Color.FromArgb(255,248,178,138);sym=dk;return true;
+                case "cream":    cap=Color.FromArgb(255,239,230,213);sym=dk;return true;
+                case "crimson":  cap=Color.FromArgb(255,214,60,84);  sym=wh;mouseHl=dk;return true;
+                case "teal":     cap=Color.FromArgb(255,28,128,120); sym=wh;return true;
+                case "slate":    cap=Color.FromArgb(255,78,94,124);  sym=wh;return true;
+                case "dark":     cap=Color.FromArgb(255,44,42,56);   sym=wh;return true;
+                default:return false;
             }
         }
-        static Bitmap RecolorSprite(Bitmap src,Color capColor,Color symColor,bool isMouse){
+        static Bitmap RecolorSprite(Bitmap src,Color capColor,Color symColor,bool isMouse,Color mouseHighlight){
             int w=src.Width,h=src.Height;
             var outBmp=new Bitmap(w,h,PixelFormat.Format32bppArgb);
             if(isMouse){
                 for(int y=0;y<h;y++)for(int x=0;x<w;x++){
                     var c=src.GetPixel(x,y);if(c.A<16)continue;
-                    if(c.R>170&&c.G<110&&c.B<110)outBmp.SetPixel(x,y,c);
+                    if(c.R>170&&c.G<110&&c.B<110)outBmp.SetPixel(x,y,mouseHighlight.IsEmpty?c:Color.FromArgb(c.A,mouseHighlight.R,mouseHighlight.G,mouseHighlight.B));
                     else outBmp.SetPixel(x,y,Color.FromArgb(c.A,capColor.R,capColor.G,capColor.B));
                 }
                 return outBmp;
@@ -287,7 +307,7 @@ namespace GtaKeyboard {
             }
             return outBmp;
         }
-        static Bitmap Icon(ZipArchive zip,string[] keys,int size=64,bool symbolIcons=false,string theme="text",int controlId=0){
+        static Bitmap Icon(ZipArchive zip,string[] keys,int size=64,bool symbolIcons=false,string color="white",int controlId=0){
             var target=new Bitmap(size,size,PixelFormat.Format32bppArgb);
             using(var g=Graphics.FromImage(target)){
                 g.InterpolationMode=InterpolationMode.HighQualityBicubic;g.SmoothingMode=SmoothingMode.HighQuality;g.PixelOffsetMode=PixelOffsetMode.HighQuality;g.TextRenderingHint=System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
@@ -301,8 +321,8 @@ namespace GtaKeyboard {
                 float mousePad=size*10.5f/64f;
                 float multiPad=size*10.5f/64f;
                 float multiSize=size-multiPad*2f;
-                Color themeCap=ThemeCap(theme);
-                Color darkSym=Color.FromArgb(255,24,22,32);
+                Color themeCap,themeSym,mouseHl;
+                if(!ResolveColor(color,out themeCap,out themeSym,out mouseHl)){themeCap=Color.Empty;themeSym=Color.Black;mouseHl=Color.Empty;}
                 for(int i=0;i<count;i++){
                     string key=keys[i];
                     bool isMouse=key.StartsWith("Mouse",StringComparison.Ordinal)||key=="WheelUp"||key=="WheelDown";
@@ -326,7 +346,7 @@ namespace GtaKeyboard {
                         Bitmap b=raw;
                         bool ownsB=false;
                         if(!themeCap.IsEmpty){
-                            b=RecolorSprite(raw,themeCap,darkSym,isMouse);ownsB=true;
+                            b=RecolorSprite(raw,themeCap,themeSym,isMouse,mouseHl);ownsB=true;
                         }
                         try{
                             int l=b.Width,t=b.Height,r=0,bottom=0;for(int y=0;y<b.Height;y++)for(int x=0;x<b.Width;x++)if(b.GetPixel(x,y).A>15){l=Math.Min(l,x);r=Math.Max(r,x+1);t=Math.Min(t,y);bottom=Math.Max(bottom,y+1);}
@@ -334,18 +354,25 @@ namespace GtaKeyboard {
                         }finally{if(ownsB)b.Dispose();}
                     }else using(var font=new Font("Segoe UI",Math.Max(8,size/8),FontStyle.Bold))using(var sf=new StringFormat{Alignment=StringAlignment.Center,LineAlignment=StringAlignment.Center}){
                         using(var capBrush=new SolidBrush(themeCap.IsEmpty?Color.White:themeCap))
-                        using(var txtBrush=new SolidBrush(themeCap.IsEmpty?Color.Black:darkSym)){
+                        using(var txtBrush=new SolidBrush(themeCap.IsEmpty?Color.Black:themeSym)){
                             g.FillRectangle(capBrush,box);g.DrawString(key,font,txtBrush,box,sf);
                         }
                     }
                 }
             }return target;
         }
-        public static Art Generate(Profile profile,string sourceZip){return Generate(profile,sourceZip,"text");}
-        public static Art Generate(Profile profile,string sourceZip,bool symbolIcons){return Generate(profile,sourceZip,symbolIcons?"icons":"text");}
+        public static Art Generate(Profile profile,string sourceZip){return Generate(profile,sourceZip,"text","white");}
+        public static Art Generate(Profile profile,string sourceZip,bool symbolIcons){return Generate(profile,sourceZip,symbolIcons?"icons":"text","white");}
         public static Art Generate(Profile profile,string sourceZip,string theme){
-            string mode=String.IsNullOrEmpty(theme)?"text":theme.ToLowerInvariant();
-            bool symbolIcons=mode=="icons"||mode=="pink"||mode=="mint";
+            string raw=String.IsNullOrEmpty(theme)?"text":theme.ToLowerInvariant();
+            int colon=raw.IndexOf(':');
+            if(colon>0)return Generate(profile,sourceZip,raw.Substring(0,colon),raw.Substring(colon+1));
+            if(raw=="text"||raw=="icons")return Generate(profile,sourceZip,raw,"white");
+            return Generate(profile,sourceZip,"icons",raw);
+        }
+        public static Art Generate(Profile profile,string sourceZip,string mode,string color){
+            bool symbolIcons=String.Equals(mode,"icons",StringComparison.OrdinalIgnoreCase);
+            string colorName=String.IsNullOrEmpty(color)?"white":color.ToLowerInvariant();
             var previews=new Dictionary<int,Bitmap>();byte[] bytes;
             try{
                 using(var zip=ZipFile.OpenRead(sourceZip))using(var stream=new MemoryStream())using(var w=new BinaryWriter(stream)){
@@ -354,8 +381,8 @@ namespace GtaKeyboard {
                     // mouse buttons; keep keyboard alternatives in the drawer.
                     foreach(int n in Numbers){
                         var display=DisplayKeys(profile,n);
-                        using(var image=Icon(zip,display,64,symbolIcons,mode,n)){Bitmap drawn;WriteIcon(w,n,image,out drawn);drawn.Dispose();}
-                        previews.Add(n,Icon(zip,display,128,symbolIcons,mode,n));
+                        using(var image=Icon(zip,display,64,symbolIcons,colorName,n)){Bitmap drawn;WriteIcon(w,n,image,out drawn);drawn.Dispose();}
+                        previews.Add(n,Icon(zip,display,128,symbolIcons,colorName,n));
                     }bytes=stream.ToArray();
                 }
                 var result=new Art{pack=bytes,sha256=Hash(bytes)};

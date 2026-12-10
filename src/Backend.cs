@@ -490,6 +490,42 @@ namespace LarpButtonIcons {
             return GtaKeyboard.Keyboard.Read(engineExe, runtimeRoot, features.enhanced, Environment.GetEnvironmentVariable("LARP_CONTROLS_INI") ?? "");
         }
 
+        static bool TryParseKeyboardPack(string artPack, out bool isAuto, out bool isLegacy, out string mode, out string color) {
+            isAuto = false; isLegacy = false; mode = "text"; color = "white";
+            if (string.IsNullOrEmpty(artPack)) return false;
+            if (artPack == "keyboard-auto") { isAuto = true; return true; }
+            if (artPack == "keyboard-white") { isLegacy = true; return true; }
+            if (artPack == "keyboard-pc") return true;
+            if (artPack == "keyboard-icons") { mode = "icons"; return true; }
+            if (artPack == "keyboard-pink") { mode = "icons"; color = "pink"; return true; }
+            if (artPack == "keyboard-mint") { mode = "icons"; color = "mint"; return true; }
+            if (artPack.StartsWith("keyboard-pc-", StringComparison.Ordinal)) {
+                color = artPack.Substring("keyboard-pc-".Length);
+                return GtaKeyboard.Keyboard.IsValidColor(color);
+            }
+            if (artPack.StartsWith("keyboard-icons-", StringComparison.Ordinal)) {
+                mode = "icons";
+                color = artPack.Substring("keyboard-icons-".Length);
+                return GtaKeyboard.Keyboard.IsValidColor(color);
+            }
+            return false;
+        }
+        public static Dictionary<string, string> PreviewKeyboard(string resourcesDir, string engineExe, string runtimeRoot, string mode, string color) {
+            GtaKeyboard.Profile profile;
+            if (!string.IsNullOrEmpty(engineExe) && File.Exists(engineExe)) {
+                string g = "";
+                EngineFeatures features;
+                string rt = runtimeRoot;
+                ResolveSelection(ref engineExe, ref rt, ref g, out features);
+                profile = ReadKeyboardProfile(features, engineExe, rt, null);
+                if (!profile.enhanced) profile = GtaKeyboard.Keyboard.Pc("");
+            } else {
+                profile = GtaKeyboard.Keyboard.Pc("");
+            }
+            var art = GtaKeyboard.Keyboard.Generate(profile, KeyboardSourceZip(resourcesDir), mode, color);
+            return new Dictionary<string, string> { { "face", art.face }, { "controls", art.controls }, { "all", art.all } };
+        }
+
         static string KeyboardSourceZip(string resourcesDir) {
             string p = Path.Combine(resourcesDir, "keyboard-source.zip");
             if (File.Exists(p)) return p;
@@ -627,14 +663,14 @@ namespace LarpButtonIcons {
             byte[] artBytes = null;
             string actualArtHash = "";
             GtaKeyboard.Profile keyboard = null;
-            if (style == "Keyboard" && (artPack == "keyboard-auto" || artPack == "keyboard-pc" || artPack == "keyboard-icons" || artPack == "keyboard-pink" || artPack == "keyboard-mint" || artPack == "keyboard-white")) {
+            bool kbAuto, kbLegacy; string kbMode, kbColor;
+            if (style == "Keyboard" && TryParseKeyboardPack(artPack, out kbAuto, out kbLegacy, out kbMode, out kbColor)) {
                 keyboard = ReadKeyboardProfile(features, engineExe, runtimeRoot, bindingEdit);
-                if ((artPack == "keyboard-pc" || artPack == "keyboard-icons" || artPack == "keyboard-pink" || artPack == "keyboard-mint") && !keyboard.enhanced)
+                if (!kbAuto && !kbLegacy && !keyboard.enhanced)
                     throw new InvalidOperationException("This engine lacks PC keyboard/mouse support (or bindings.ini is missing). Select a compatible Larp or Darner engine to install keyboard/mouse icons.");
-                if (artPack == "keyboard-white" && keyboard.enhanced)
+                if (kbLegacy && keyboard.enhanced)
                     throw new InvalidOperationException("This Enhanced engine uses PC bindings. Choose Auto or PC to generate matching icons.");
-                string kbTheme = artPack == "keyboard-icons" ? "icons" : artPack == "keyboard-pink" ? "pink" : artPack == "keyboard-mint" ? "mint" : "text";
-                var generated = GtaKeyboard.Keyboard.Generate(keyboard, KeyboardSourceZip(resourcesDir), kbTheme);
+                var generated = GtaKeyboard.Keyboard.Generate(keyboard, KeyboardSourceZip(resourcesDir), kbMode, kbColor);
                 artBytes = generated.pack;
                 actualArtHash = generated.sha256;
             } else if (!string.IsNullOrEmpty(artPack)) {

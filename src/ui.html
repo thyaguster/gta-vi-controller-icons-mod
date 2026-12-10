@@ -332,6 +332,84 @@
   .variant-btn.selected.accent-ps { background: var(--vice-indigo); }
   .variant-btn.selected.accent-switch { background: var(--vice-coral); }
   .variant-btn.selected.accent-kb { background: var(--vice-pink); }
+  .kb-color-wrap {
+    position: relative;
+    flex: 1.95;
+    min-width: 88px;
+  }
+  .kb-color-btn {
+    width: 100%;
+    height: 26px;
+    padding: 0 5px;
+    font: inherit;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--fg);
+    background: var(--tray);
+    border: 1px solid var(--border-strong);
+    border-radius: 6px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+    cursor: pointer;
+  }
+  .kb-color-btn:hover:not(:disabled) { border-color: var(--vice-pink); background: var(--tile); }
+  .kb-color-btn-main {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+    overflow: hidden;
+  }
+  .kb-color-btn-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .kb-color-caret { font-size: 9px; color: var(--muted); flex-shrink: 0; }
+  .kb-color-menu {
+    display: none;
+    position: absolute;
+    top: calc(100% + 5px);
+    right: 0;
+    width: 232px;
+    padding: 6px;
+    background: #191629;
+    border: 1px solid var(--border-strong);
+    border-radius: 10px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+    z-index: 40;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+  }
+  .kb-color-menu.open { display: grid; }
+  .kb-color-opt {
+    padding: 5px 7px;
+    border-radius: 6px;
+    background: transparent;
+    border: 1px solid transparent;
+    color: var(--fg);
+    font-size: 11.5px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 6px;
+    cursor: pointer;
+    text-align: left;
+  }
+  .kb-color-opt:hover { background: var(--tile); }
+  .kb-color-opt.selected {
+    background: rgba(217, 70, 168, 0.2);
+    border-color: rgba(217, 70, 168, 0.55);
+  }
+  .kb-mini-key {
+    width: 15px;
+    height: 15px;
+    flex-shrink: 0;
+    display: block;
+  }
   .kb-tagline {
     font-size: 10.5px;
     font-weight: 700;
@@ -774,10 +852,37 @@
     { family: 'Keyboard', title: 'Keyboard + Mouse', accent: 'kb', btnClass: 'btn-pink', installText: 'Install KB + Mouse Icons' }
   ];
 
+  const KB_COLORS = [
+    { id: 'white',    label: 'White',    cap: '#f5f5f8', sym: '#181620' },
+    { id: 'pink',     label: 'Pink',     cap: '#ec72d0', sym: '#181620' },
+    { id: 'mint',     label: 'Mint',     cap: '#40e4c4', sym: '#181620' },
+    { id: 'coral',    label: 'Coral',    cap: '#f46680', sym: '#181620' },
+    { id: 'gold',     label: 'Gold',     cap: '#f8c454', sym: '#181620' },
+    { id: 'cyan',     label: 'Cyan',     cap: '#38c6f4', sym: '#181620' },
+    { id: 'orange',   label: 'Orange',   cap: '#f58a42', sym: '#181620' },
+    { id: 'lavender', label: 'Lavender', cap: '#ac82f8', sym: '#181620' },
+    { id: 'indigo',   label: 'Indigo',   cap: '#5d78e6', sym: '#f8f8fc' },
+    { id: 'lime',     label: 'Lime',     cap: '#8ee854', sym: '#181620' },
+    { id: 'peach',    label: 'Peach',    cap: '#f8b28a', sym: '#181620' },
+    { id: 'cream',    label: 'Cream',    cap: '#efe6d5', sym: '#181620' },
+    { id: 'crimson',  label: 'Crimson',  cap: '#d63c54', sym: '#f8f8fc' },
+    { id: 'teal',     label: 'Teal',     cap: '#1c8078', sym: '#f8f8fc' },
+    { id: 'slate',    label: 'Slate',    cap: '#4e5e7c', sym: '#f8f8fc' },
+    { id: 'dark',     label: 'Dark',     cap: '#2c2a38', sym: '#f8f8fc' }
+  ];
+  function miniKeySvg(c) {
+    return `<svg class="kb-mini-key" viewBox="0 0 16 16" aria-hidden="true">` +
+      `<rect x="1" y="1" width="14" height="14" rx="3.2" fill="${c.cap}" stroke="rgba(255,255,255,0.18)" stroke-width="0.7"/>` +
+      `<text x="8" y="11" text-anchor="middle" font-family="Segoe UI,sans-serif" font-size="8.5" font-weight="800" fill="${c.sym}">${c.label[0]}</text>` +
+      `</svg>`;
+  }
+
   const state = {
     version: '0.7.0',
     choices: [],
     selectedPack: { Xbox: 'xbox-white', PlayStation: 'ps-white', Switch: 'switch-solid', Keyboard: 'keyboard-pc' },
+    kbMode: 'text',
+    kbColor: 'white',
     staticStrips: {},
     engines: [],
     selectedEngine: '',
@@ -850,6 +955,37 @@
     return label;
   }
 
+  const kbPreviewCache = new Map();
+  function kbPackId(mode = state.kbMode, color = state.kbColor) {
+    const base = mode === 'icons' ? 'keyboard-icons' : 'keyboard-pc';
+    return (!color || color === 'white') ? base : `${base}-${color}`;
+  }
+  function parseKbPack(packId) {
+    if (!packId || !packId.startsWith('keyboard-')) return null;
+    if (packId === 'keyboard-pc' || packId === 'keyboard-auto' || packId === 'keyboard-white') return { mode: 'text', color: 'white' };
+    if (packId === 'keyboard-icons') return { mode: 'icons', color: 'white' };
+    if (packId === 'keyboard-pink') return { mode: 'icons', color: 'pink' };
+    if (packId === 'keyboard-mint') return { mode: 'icons', color: 'mint' };
+    const m = /^keyboard-(pc|icons)-([a-z]+)$/.exec(packId);
+    if (m && KB_COLORS.some(c => c.id === m[2])) return { mode: m[1] === 'icons' ? 'icons' : 'text', color: m[2] };
+    return null;
+  }
+  function kbPreviewKey(mode = state.kbMode, color = state.kbColor) {
+    const sig = (state.keyboardProfile && state.keyboardProfile.controlsSha256) || 'default';
+    return `${sig}:${mode}:${color}`;
+  }
+  function requestKbPreview(mode = state.kbMode, color = state.kbColor) {
+    if (color === 'white') return;
+    const key = kbPreviewKey(mode, color);
+    if (kbPreviewCache.has(key)) return;
+    callHost('previewKeyboard', { mode, color }).then(res => {
+      if (res && res.face && res.controls) {
+        kbPreviewCache.set(key, res);
+        renderCards();
+      }
+    }).catch(() => {});
+  }
+
   function buildCards() {
     const grid = document.getElementById('cardsGrid');
     grid.innerHTML = '';
@@ -859,13 +995,26 @@
       card.dataset.family = f.family;
 
       const familyChoices = state.choices.filter(c => c.family === f.family);
-      if (familyChoices.length && !familyChoices.some(c => c.id === state.selectedPack[f.family])) {
+      if (f.family !== 'Keyboard' && familyChoices.length && !familyChoices.some(c => c.id === state.selectedPack[f.family])) {
         state.selectedPack[f.family] = familyChoices[0].id;
       }
 
-      const variantsHtml = familyChoices.map(c =>
-        `<button class="variant-btn" data-family="${f.family}" data-pack="${c.id}">${shortLabel(c.label)}</button>`
-      ).join('');
+      const curColor = KB_COLORS.find(c => c.id === state.kbColor) || KB_COLORS[0];
+      const variantsHtml = f.family === 'Keyboard'
+        ? `<button class="variant-btn" data-kb-mode="text">Text</button>` +
+          `<button class="variant-btn" data-kb-mode="icons">Icons</button>` +
+          `<div class="kb-color-wrap" id="kbColorWrap">` +
+            `<button type="button" class="kb-color-btn" id="kbColorBtn" title="Keycap color">` +
+              `<span class="kb-color-btn-main" id="kbColorBtnMain">${miniKeySvg(curColor)}<span class="kb-color-btn-label">${curColor.label}</span></span>` +
+              `<span class="kb-color-caret">▾</span>` +
+            `</button>` +
+            `<div class="kb-color-menu" id="kbColorMenu">` +
+              KB_COLORS.map(c => `<button type="button" class="kb-color-opt" data-kb-color="${c.id}">${miniKeySvg(c)}<span>${c.label}</span></button>`).join('') +
+            `</div>` +
+          `</div>`
+        : familyChoices.map(c =>
+            `<button class="variant-btn" data-family="${f.family}" data-pack="${c.id}">${shortLabel(c.label)}</button>`
+          ).join('');
 
       card.innerHTML = `
         <div class="card-head">
@@ -885,20 +1034,58 @@
       `;
       grid.appendChild(card);
 
-      card.querySelectorAll('.variant-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          state.selectedPack[btn.dataset.family] = btn.dataset.pack;
-          renderCards();
+      if (f.family === 'Keyboard') {
+        card.querySelectorAll('[data-kb-mode]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.kbMode = btn.dataset.kbMode;
+            state.selectedPack.Keyboard = kbPackId();
+            requestKbPreview();
+            renderCards();
+          });
         });
-      });
+        const colorBtn = card.querySelector('#kbColorBtn');
+        const colorMenu = card.querySelector('#kbColorMenu');
+        colorBtn.addEventListener('click', ev => {
+          ev.stopPropagation();
+          colorMenu.classList.toggle('open');
+        });
+        colorMenu.querySelectorAll('[data-kb-color]').forEach(opt => {
+          opt.addEventListener('click', ev => {
+            ev.stopPropagation();
+            state.kbColor = opt.dataset.kbColor;
+            state.selectedPack.Keyboard = kbPackId();
+            colorMenu.classList.remove('open');
+            requestKbPreview();
+            renderCards();
+          });
+        });
+        document.addEventListener('click', () => colorMenu.classList.remove('open'));
+        document.addEventListener('keydown', ev => { if (ev.key === 'Escape') colorMenu.classList.remove('open'); });
+      } else {
+        card.querySelectorAll('.variant-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.selectedPack[btn.dataset.family] = btn.dataset.pack;
+            renderCards();
+          });
+        });
+      }
       card.querySelector(`#install-${f.family}`).addEventListener('click', () => {
-        callHost('apply', { style: f.family, pack: state.selectedPack[f.family] }).catch(showError);
+        const pack = f.family === 'Keyboard' ? kbPackId() : state.selectedPack[f.family];
+        callHost('apply', { style: f.family, pack }).catch(showError);
       });
     }
     renderCards();
   }
 
   function stripSrc(packId, stripName) {
+    if (packId && packId.startsWith('keyboard-')) {
+      const parsed = parseKbPack(packId);
+      if (parsed && parsed.color !== 'white') {
+        const cached = kbPreviewCache.get(kbPreviewKey(parsed.mode, parsed.color));
+        if (cached && cached[stripName]) return 'data:image/png;base64,' + cached[stripName];
+        requestKbPreview(parsed.mode, parsed.color);
+      }
+    }
     const kp = state.keyboardProfile;
     if (kp && (packId === 'keyboard-auto' || (packId === 'keyboard-pc' && kp.enhanced))) {
       if (kp[stripName]) return 'data:image/png;base64,' + kp[stripName];
@@ -907,8 +1094,10 @@
       const suffix = packId === 'keyboard-icons' ? 'Icons' : packId === 'keyboard-pink' ? 'Pink' : packId === 'keyboard-mint' ? 'Mint' : '';
       if (suffix && kp[stripName + suffix]) return 'data:image/png;base64,' + kp[stripName + suffix];
     }
-    const key = packId + '-' + stripName;
-    return state.staticStrips[key] ? 'data:image/png;base64,' + state.staticStrips[key] : '';
+    const baseKey = packId.startsWith('keyboard-icons-') ? 'keyboard-icons-' + stripName
+      : packId.startsWith('keyboard-pc-') ? 'keyboard-pc-' + stripName
+      : packId + '-' + stripName;
+    return state.staticStrips[baseKey] ? 'data:image/png;base64,' + state.staticStrips[baseKey] : '';
   }
 
   function renderCards() {
@@ -918,15 +1107,34 @@
     for (const f of FAMILIES) {
       const card = document.querySelector(`.pack-card[data-family="${f.family}"]`);
       if (!card) continue;
-      const packId = state.selectedPack[f.family];
+      const packId = f.family === 'Keyboard' ? kbPackId() : state.selectedPack[f.family];
       const isActive = state.installed && state.installedStyle === f.family;
       card.classList.toggle('active-installed', isActive);
 
-      card.querySelectorAll('.variant-btn').forEach(btn => {
-        const sel = btn.dataset.pack === packId;
-        btn.className = 'variant-btn' + (sel ? ` selected accent-${f.accent}` : '');
-        btn.disabled = state.busy;
-      });
+      if (f.family === 'Keyboard') {
+        card.querySelectorAll('[data-kb-mode]').forEach(btn => {
+          const sel = btn.dataset.kbMode === state.kbMode;
+          btn.className = 'variant-btn' + (sel ? ' selected accent-kb' : '');
+          btn.disabled = state.busy;
+        });
+        const colorBtn = card.querySelector('#kbColorBtn');
+        const colorBtnMain = card.querySelector('#kbColorBtnMain');
+        const colorMenu = card.querySelector('#kbColorMenu');
+        const curColor = KB_COLORS.find(c => c.id === state.kbColor) || KB_COLORS[0];
+        if (colorBtn) colorBtn.disabled = state.busy;
+        if (colorBtnMain) colorBtnMain.innerHTML = `${miniKeySvg(curColor)}<span class="kb-color-btn-label">${curColor.label}</span>`;
+        if (colorMenu) {
+          colorMenu.querySelectorAll('[data-kb-color]').forEach(opt => {
+            opt.classList.toggle('selected', opt.dataset.kbColor === state.kbColor);
+          });
+        }
+      } else {
+        card.querySelectorAll('.variant-btn').forEach(btn => {
+          const sel = btn.dataset.pack === packId;
+          btn.className = 'variant-btn' + (sel ? ` selected accent-${f.accent}` : '');
+          btn.disabled = state.busy;
+        });
+      }
 
       const faceImg = document.getElementById(`strip-${f.family}-face`);
       const ctrlImg = document.getElementById(`strip-${f.family}-controls`);
@@ -974,6 +1182,14 @@
 
   function applyState(s) {
     Object.assign(state, s);
+    if (s.installedStyle === 'Keyboard' && s.installedArtPack) {
+      const parsed = parseKbPack(s.installedArtPack);
+      if (parsed) {
+        state.kbMode = parsed.mode;
+        state.kbColor = parsed.color;
+        state.selectedPack.Keyboard = kbPackId();
+      }
+    }
     const select = document.getElementById('engineSelect');
     if (Array.isArray(state.engines) && state.engines.length > 0) {
       select.innerHTML = state.engines.map(e => `<option value="${esc(e)}">${esc(e)}</option>`).join('');
@@ -1098,7 +1314,16 @@
     `).join('');
     document.querySelectorAll('[data-pick-pack]').forEach(btn => {
       btn.onclick = () => {
-        state.selectedPack[btn.dataset.pickFamily] = btn.dataset.pickPack;
+        if (btn.dataset.pickFamily === 'Keyboard') {
+          const parsed = parseKbPack(btn.dataset.pickPack);
+          if (parsed) {
+            state.kbMode = parsed.mode;
+            state.kbColor = parsed.color;
+            state.selectedPack.Keyboard = kbPackId();
+          }
+        } else {
+          state.selectedPack[btn.dataset.pickFamily] = btn.dataset.pickPack;
+        }
         renderCards();
         closeModal('galleryModal');
       };
@@ -1181,7 +1406,7 @@
     document.getElementById('galleryList').innerHTML = '<div style="color:var(--muted);padding:12px;">Loading all icon packs…</div>';
     openModal('galleryModal');
     try {
-      const res = await callHost('getAllGalleries');
+      const res = await callHost('getAllGalleries', { kbColor: state.kbColor });
       galleryCache = res.galleries || [];
       renderGallery();
     } catch (e) { showError(e); }
