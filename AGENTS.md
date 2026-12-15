@@ -9,6 +9,9 @@ This file documents the repository architecture, build/test workflow, and standi
 - **Native DXGI Proxy (`native/`)**: Rust crate (`cdylib`, `x86_64-pc-windows-msvc`) compiling to `payload/button-icons-dxgi.dll`.
   - `native/src/proxy.rs`: Exports `dxgi.dll` thunks, chains external proxies (`button-icons-chain.dll`, e.g. Menyoo) with a return-address range check (`CHAIN_BASE`/`CHAIN_SIZE`) to prevent recursive loops (`0xC00000FD`), and falls back to `System32\dxgi.dll`.
   - `native/src/prompts/pack.rs`: Parses `GTAICN03` vector packs (`larp-button-icons.art`, 1–3 solid RGBA layers of twip rectangles per icon ID) and replaces shapes in GTA VI's GFx prompt movie.
+  - `windows-sys` and `image`/`proxy` are gated under `#[cfg(windows)]` so `larp-button-icons` also compiles as an `rlib` on Linux.
+- **Native Linux PengVIn Plugin (`pengvin/`)**: Rust crate (`cdylib`/`rlib`, `x86_64-unknown-linux-gnu`) compiling to `pengvin/target/x86_64-unknown-linux-gnu/release/libgta_vi_button_icons.so`.
+  - `pengvin/src/lib.rs`: Exports `pengvin_mod_v2` and `pengvin_mod_v1`, hooks `MOVIE_SLOT` (`base + 0x62f_3388`) via `Install::patch` (chaining safely if already patched), invokes `build_address` and `ASSIGN_STRING` (`base + 0xeb_ba60`) via `extern "win64" fn`, and loads `Style=Pack` + `.art` from next to the `.so` or `Session.data_dir` with an embedded `pengvin/assets/xbox-ring.bin` fallback.
 - **Keyboard & Pack Generator (`src/KeyboardArt.cs`, `src/KeyboardArt.csproj`)**:
   - Compiles to `payload/KeyboardArt.dll` (`net48`).
   - Parses Darner `bindings.ini` (`Darner`), native Larp `bindings.ini` (`Native`), and Enhanced Larp `controls.ini` (`Read`).

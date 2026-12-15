@@ -40,7 +40,7 @@ impl Pack {
     }
 }
 pub fn set(bytes:&[u8])->bool{Pack::parse(bytes).is_some_and(|p|PACK.set(p).is_ok())}
-pub(super) fn redraw(bytes:&[u8])->Result<Vec<u8>,Refusal>{
+pub fn redraw(bytes:&[u8])->Result<Vec<u8>,Refusal>{
     let pack=PACK.get().ok_or(Refusal::NothingDrawn)?;
     redraw_with(pack,bytes)
 }

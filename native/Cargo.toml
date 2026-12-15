@@ -12,6 +12,8 @@ crate-type = ["cdylib", "rlib"]
 thiserror = "2"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["fmt"] }
+
+[target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Graphics_Gdi", "Win32_System_LibraryLoader", "Win32_System_Memory", "Win32_System_Threading", "Win32_System_ProcessStatus", "Win32_Security", "Win32_System_SystemInformation"] }
 
 [profile.release]

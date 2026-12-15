@@ -6,6 +6,7 @@ dist*/
 installer-tests/
 keyboard-tests/
 native/target/
+pengvin/target/
 GTA_VI_Button_Icons_Installer.exe
 gta-icons-selection.json
 *.log

@@ -120,6 +120,40 @@ Prefer not to run the standalone `.exe`? Download **`GTA-VI-Controller-Icons-*-S
 
 ---
 
+## Linux / PengVIn (`Style=Pack`)
+
+A native Linux `x86_64` `pengvin-mod` plugin (`pengvin/`) is available for **PengVIn** (`pengvin_mod_v2` / `pengvin_mod_v1`), porting `Style::Pack` (`xbox-ring` and any `GTAICN03` `.art` pack) without Windows dependencies.
+
+### Build & Test (Linux)
+
+Requires Rust (`x86_64-unknown-linux-gnu`) and a local checkout of PengVIn at `../PengVIn`:
+
+```bash
+cargo test --manifest-path pengvin/Cargo.toml
+BUTTON_ICONS_PACK_FIXTURE="$(pwd)/pengvin/assets/xbox-ring.bin" cargo test --manifest-path native/Cargo.toml
+cargo build --release --target x86_64-unknown-linux-gnu --manifest-path pengvin/Cargo.toml
+```
+
+Verify the exported ABI symbols:
+
+```bash
+nm -D pengvin/target/x86_64-unknown-linux-gnu/release/libgta_vi_button_icons.so | grep pengvin_mod
+```
+
+### Install into PengVIn's `asi` Folder
+
+Set `asi = "/path/to/asi"` in PengVIn's `config.toml`, then copy either as a package subfolder (recommended) or as loose files:
+
+- **Package subfolder** (`asi/button-icons/`):
+  - `mod.toml` (`library = "libgta_vi_button_icons.so"`)
+  - `libgta_vi_button_icons.so`
+  - `libgta_vi_button_icons.ini` (`Style=Pack`)
+  - `larp-button-icons.art` (e.g. `xbox-ring.bin` or another `.bin` from `assets/art-packs.zip`)
+- **Loose files** (`asi/`):
+  - `libgta_vi_button_icons.so`, `libgta_vi_button_icons.ini`, and `larp-button-icons.art` (or omit `.art` to use the embedded `xbox-ring.bin` fallback).
+
+---
+
 ## Run or Build From Source
 
 No Python, Rust, or .NET SDK is required to run the source installer on Windows:
