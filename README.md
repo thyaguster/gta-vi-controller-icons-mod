@@ -142,16 +142,14 @@ nm -D pengvin/target/x86_64-unknown-linux-gnu/release/libgta_vi_button_icons.so 
 
 ### Install into PengVIn's `asi` Folder
 
-Configure `~/.config/PengVIn/config.toml` so `asi` is under `[dev]` and PengVIn's built-in `rico::prompts` (`key_prompts` / `icon_art`) is disabled under `[dev.rico]` (otherwise it overrides the plugin's redrawn icon movie and shows keyboard key caps in menus):
+Configure `~/.config/PengVIn/config.toml` so `asi` is under `[dev]`:
 
 ```toml
 [dev]
 asi = "/path/to/asi"
-
-[dev.rico]
-key_prompts = false
-icon_art = false
 ```
+
+`pengvin_loader::mods::load` runs after `rico::prompts`, and `libgta_vi_button_icons.so` chains safely onto `MOVIE_SLOT` and overrides `rico`'s `pengvin:<name>` replacement automatically (no `[dev.rico]` flags required).
 
 Then copy the plugin into `/path/to/asi` either as a package subfolder (recommended) or as loose files:
 
