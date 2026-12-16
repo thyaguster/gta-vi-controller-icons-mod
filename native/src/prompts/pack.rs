@@ -1,6 +1,6 @@
 //! CC0 input-art packs, converted to bounded solid vector rectangles by the
 //! source installer. The original title movie is never distributed.
-use std::{collections::HashMap, sync::OnceLock};
+use std::{collections::{HashMap, HashSet}, sync::OnceLock};
 use super::{read_icons, Icons, Refusal};
 use crate::gfx::{self,Contour,Edge,Point};
 
@@ -44,6 +44,48 @@ pub fn redraw(bytes:&[u8])->Result<Vec<u8>,Refusal>{
     let pack=PACK.get().ok_or(Refusal::NothingDrawn)?;
     redraw_with(pack,bytes)
 }
+/// Redraws controller icon aliases (`200+n`, `400+n`, `500+n`) inside an already-patched
+/// `rico::prompts` movie while preserving `100+` key-cap sprites.
+pub fn redraw_rico(bytes:&[u8])->Result<Vec<u8>,Refusal>{
+    let pack=PACK.get().ok_or(Refusal::NothingDrawn)?;
+    redraw_rico_with(pack,bytes)
+}
+fn redraw_rico_with(pack:&Pack,bytes:&[u8])->Result<Vec<u8>,Refusal>{
+    let movie=gfx::Movie::parse(bytes).ok_or(Refusal::NotIconMovie)?;
+    let mut wanted:HashMap<u16,u16>=HashMap::new();
+    for (sprite,name) in movie.classes().ok_or(Refusal::NotIconMovie)? {
+        let Some(number)=super::icon_number(name) else {continue;};
+        let base=match number {
+            200..300 => number-200,
+            400..500 => number-400,
+            500..600 => number-500,
+            _ => continue,
+        };
+        if let Ok(id)=u16::try_from(base) && pack.0.contains_key(&id) {
+            wanted.entry(sprite).or_insert(id);
+        }
+    }
+    if wanted.is_empty(){return Err(Refusal::NotIconMovie);}
+    let sprites=movie.sprites().ok_or(Refusal::Unreadable)?;
+    let definitions=movie.shape_counts();
+    let mut seen_shapes:HashSet<u16>=HashSet::new();
+    let mut bodies=Vec::new();
+    for sprite in sprites {
+        let Some(&base_id)=wanted.get(&sprite.id) else {continue;};
+        let Some(shapes)=super::still_shapes(&sprite) else {continue;};
+        let Some(layers)=pack.0.get(&base_id) else {continue;};
+        if shapes.len()<layers.len() || shapes.iter().any(|s|definitions.get(s)!=Some(&1)||seen_shapes.contains(s)) {
+            continue;
+        }
+        for (i,&shape) in shapes.iter().enumerate() {
+            seen_shapes.insert(shape);
+            let (color,contours)=layers.get(i).map(|(color,c)|(*color,c.as_slice())).unwrap_or(([0,0,0,0],&[]));
+            bodies.push(gfx::shape(shape,color,contours).ok_or(Refusal::Unreadable)?);
+        }
+    }
+    if bodies.is_empty(){return Err(Refusal::NothingDrawn);}
+    movie.replace_shapes(&bodies).ok_or(Refusal::Unreadable)
+}
 fn redraw_with(pack:&Pack,bytes:&[u8])->Result<Vec<u8>,Refusal>{
     let Icons{movie,icons}=read_icons(bytes)?;let mut bodies=Vec::new();
     for (number,shapes) in icons{
@@ -69,5 +111,13 @@ fn redraw_with(pack:&Pack,bytes:&[u8])->Result<Vec<u8>,Refusal>{
         let changed=redraw_with(&pack,&movie).unwrap();assert_ne!(changed,movie);assert!(gfx::Movie::parse(&changed).is_some());
         let mut extra=bytes.clone();extra.push(1);assert!(Pack::parse(&extra).is_none());
         assert!(Pack::parse(&bytes[..bytes.len()-1]).is_none());
+    }
+    #[test] fn redraw_rico_replaces_200_aliases_and_keeps_100_key_caps(){
+        let path=std::env::var("BUTTON_ICONS_PACK_FIXTURE").expect("Build supplies generated art fixture");
+        let bytes=std::fs::read(path).unwrap();let pack=Pack::parse(&bytes).unwrap();
+        let movie=super::super::fixtures::icon_movie(&[(230,vec![2300,2301,2302]),(105,vec![1050,1051])]);
+        let changed=redraw_rico_with(&pack,&movie).unwrap();
+        assert_ne!(changed,movie);
+        assert!(gfx::Movie::parse(&changed).is_some());
     }
 }

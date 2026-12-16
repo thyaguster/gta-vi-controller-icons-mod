@@ -21,7 +21,7 @@ const MOVIE_SLOT: usize = 0x062f_3388;
 const ASSIGN_STRING: usize = 0x00eb_ba60;
 
 const TEXT_BUFFER_BYTES: usize = 512;
-const LARGEST_MOVIE_BYTES: usize = 256 << 10;
+const LARGEST_MOVIE_BYTES: usize = 512 << 10;
 const MOST_DRAWN: usize = 8;
 const MOST_STORED: usize = 64;
 const STRING_FLAG_MASK: usize = 3;
@@ -411,6 +411,17 @@ unsafe fn copy_of(memory: &InMemory) -> Option<Box<[u8]>> {
 }
 
 fn redrawn(original: Box<[u8]>) -> Option<&'static [u8]> {
+    redrawn_with(original, |bytes| pack::redraw(bytes))
+}
+
+fn redrawn_rico(original: Box<[u8]>) -> Option<&'static [u8]> {
+    redrawn_with(original, |bytes| pack::redraw_rico(bytes))
+}
+
+fn redrawn_with(
+    original: Box<[u8]>,
+    draw: impl FnOnce(&[u8]) -> Result<Vec<u8>, Refusal>,
+) -> Option<&'static [u8]> {
     let drawn_before = |kept: &Kept| {
         kept.drawn
             .iter()
@@ -431,7 +442,7 @@ fn redrawn(original: Box<[u8]>) -> Option<&'static [u8]> {
             return None;
         }
     }
-    let warning = match pack::redraw(&original) {
+    let warning = match draw(&original) {
         Ok(drawn) => {
             let drawn = drawn.into_boxed_slice();
             let mut kept = kept();
@@ -478,25 +489,14 @@ unsafe fn keep(memory: &InMemory) {
     });
 }
 
-fn served(memory: &InMemory, name: &str) -> Option<&'static [u8]> {
-    let kept = kept();
-    if let Some(movie) = kept
+fn served(memory: &InMemory) -> Option<&'static [u8]> {
+    kept()
         .stored
         .iter()
         .find(|stored| {
             stored.tag == memory.tag && stored.address == memory.address && stored.len == memory.len
         })
         .map(|stored| stored.redrawn)
-    {
-        return Some(movie);
-    }
-    // If PengVIn's built-in `rico::prompts` hooked `MOVIE_SLOT` before us, its `build_address`
-    // already replaced `out` with `memory:$<rico_addr>,<len>,0:pengvin:<name>`. Override it
-    // with our redrawn icon movie when the tag matches `pengvin:<name>`.
-    if memory.tag.strip_prefix("pengvin:") == Some(name) {
-        return kept.drawn.last().map(|drawn| drawn.redrawn);
-    }
-    None
 }
 
 fn serve(title: &Title, out: *mut UiString, name: UiString, memory: &InMemory) {
@@ -504,8 +504,26 @@ fn serve(title: &Title, out: *mut UiString, name: UiString, memory: &InMemory) {
         return;
     };
     let name_str = name_text.as_str();
-    let Some(movie) = served(memory, name_str) else {
-        return;
+    let movie = match served(memory) {
+        Some(movie) => movie,
+        None if memory.tag.strip_prefix("pengvin:") == Some(name_str) => {
+            let Some(redrawn) = (unsafe { copy_of(memory) }).and_then(redrawn_rico) else {
+                return;
+            };
+            let mut kept = kept();
+            kept.stored.retain(|stored| stored.tag != memory.tag);
+            if kept.stored.len() >= MOST_STORED {
+                kept.stored.remove(0);
+            }
+            kept.stored.push(Stored {
+                tag: memory.tag.to_owned(),
+                address: memory.address,
+                len: memory.len,
+                redrawn,
+            });
+            redrawn
+        }
+        None => return,
     };
     let Some(text) = address_text(movie, name_str) else {
         return;
@@ -672,12 +690,14 @@ mod tests {
     }
 
     #[test]
-    fn served_overrides_rico_pengvin_tag_when_chained() {
+    fn served_matches_stored_rico_tag_when_cached() {
         static FAKE_REDRAWN: &[u8] = b"GFX\x0b\x09\x00\x00\x00\x00";
         {
             let mut k = kept();
-            k.drawn.push(Drawn {
-                original: vec![1, 2, 3].into_boxed_slice(),
+            k.stored.push(Stored {
+                tag: "pengvin:icons.gfx".to_owned(),
+                address: 0xDEAD_BEEF,
+                len: 1024,
                 redrawn: FAKE_REDRAWN,
             });
         }
@@ -686,7 +706,6 @@ mod tests {
             len: 1024,
             tag: "pengvin:icons.gfx",
         };
-        assert_eq!(served(&rico_mem, "icons.gfx"), Some(FAKE_REDRAWN));
-        assert_eq!(served(&rico_mem, "other.gfx"), None);
+        assert_eq!(served(&rico_mem), Some(FAKE_REDRAWN));
     }
 }
