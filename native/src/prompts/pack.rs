@@ -44,7 +44,7 @@ pub fn redraw(bytes:&[u8])->Result<Vec<u8>,Refusal>{
     let pack=PACK.get().ok_or(Refusal::NothingDrawn)?;
     redraw_with(pack,bytes)
 }
-/// Redraws controller icon aliases (`200+n`, `400+n`, `500+n`) inside an already-patched
+/// Redraws controller icon aliases (`200+n`, `400+n`, `500+n`, `600+n`) inside an already-patched
 /// `rico::prompts` movie while preserving `100+` key-cap sprites.
 pub fn redraw_rico(bytes:&[u8])->Result<Vec<u8>,Refusal>{
     let pack=PACK.get().ok_or(Refusal::NothingDrawn)?;
@@ -59,6 +59,7 @@ fn redraw_rico_with(pack:&Pack,bytes:&[u8])->Result<Vec<u8>,Refusal>{
             200..300 => number-200,
             400..500 => number-400,
             500..600 => number-500,
+            600..700 => number-600,
             _ => continue,
         };
         if let Ok(id)=u16::try_from(base) && pack.0.contains_key(&id) {
@@ -112,12 +113,14 @@ fn redraw_with(pack:&Pack,bytes:&[u8])->Result<Vec<u8>,Refusal>{
         let mut extra=bytes.clone();extra.push(1);assert!(Pack::parse(&extra).is_none());
         assert!(Pack::parse(&bytes[..bytes.len()-1]).is_none());
     }
-    #[test] fn redraw_rico_replaces_200_aliases_and_keeps_100_key_caps(){
+    #[test] fn redraw_rico_replaces_controller_aliases_and_keeps_100_key_caps(){
         let path=std::env::var("BUTTON_ICONS_PACK_FIXTURE").expect("Build supplies generated art fixture");
         let bytes=std::fs::read(path).unwrap();let pack=Pack::parse(&bytes).unwrap();
-        let movie=super::super::fixtures::icon_movie(&[(230,vec![2300,2301,2302]),(105,vec![1050,1051])]);
-        let changed=redraw_rico_with(&pack,&movie).unwrap();
-        assert_ne!(changed,movie);
-        assert!(gfx::Movie::parse(&changed).is_some());
+        for base in [200u32, 600u32] {
+            let movie=super::super::fixtures::icon_movie(&[(base+30,vec![2300,2301,2302]),(105,vec![1050,1051])]);
+            let changed=redraw_rico_with(&pack,&movie).unwrap();
+            assert_ne!(changed,movie);
+            assert!(gfx::Movie::parse(&changed).is_some());
+        }
     }
 }
