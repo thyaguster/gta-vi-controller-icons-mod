@@ -4,7 +4,10 @@ All notable changes to **GTA VI Controller Icons Mod** are documented in this fi
 
 ## [Unreleased]
 
-- Document future changes here before tagging a release.
+- **Native Linux `pengvin-mod` Plugin (`pengvin/`)**:
+  - Added `gta-vi-button-icons-pengvin` (`cdylib` targeting `x86_64-unknown-linux-gnu`) exporting `pengvin_mod_v2` and `pengvin_mod_v1` for PengVIn's `asi` loader.
+  - Gated Windows-only `windows-sys` dependencies and `image`/`proxy` modules in `native/` behind `#[cfg(windows)]` so `larp-button-icons` builds cleanly on Linux for `Style::Pack`.
+  - Hooks `MOVIE_SLOT` (`base + 0x62f_3388`) via `Install::patch`, chains safely if already patched, calls `build_address` and `ASSIGN_STRING` (`base + 0xeb_ba60`) via `extern "win64" fn`, redraws `rico::prompts` controller alias ranges (`200+`, `400+`, `500+`, `600+`) in-place while preserving `100+` key caps, and loads `larp-button-icons.art` / `xbox-ring.bin` + `.ini` (`Style=Pack`) with an embedded `xbox-ring.bin` fallback.
 
 ---
 

@@ -431,7 +431,7 @@ fn uses(sprites: &[Sprite], timeline: &[Placement]) -> Option<HashMap<u16, u32>>
 
 /// Why a movie was not redrawn.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum Refusal {
+pub enum Refusal {
     /// It is not the icon movie.
     NotIconMovie,
     /// It is the icon movie, but it places something this module cannot read.

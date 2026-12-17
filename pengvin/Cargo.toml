@@ -1,0 +1,18 @@
+[package]
+name = "gta-vi-button-icons-pengvin"
+version = "0.3.0"
+edition = "2024"
+license = "GPL-3.0-or-later"
+
+[lib]
+name = "gta_vi_button_icons"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+larp_button_icons = { package = "larp-button-icons", path = "../native" }
+pengvin-mod = { path = "../../PengVIn/crates/pengvin-mod" }
+
+[profile.release]
+opt-level = 2
+panic = "abort"
+strip = "debuginfo"
